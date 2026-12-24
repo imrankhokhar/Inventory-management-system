@@ -1,0 +1,132 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db, isUniqueViolation, unwrap, unwrapCount } from "@/lib/supabase";
+import { requirePermission } from "@/lib/permissions";
+import { T, escapeLike, nowIso } from "@/lib/tables";
+
+export type RoleFormState = {
+  error?: string;
+  success?: boolean;
+};
+
+async function nameTaken(name: string, exceptId?: string) {
+  let query = db().from(T.roles).select("id").ilike("Name", escapeLike(name)).limit(1);
+  if (exceptId) query = query.neq("id", exceptId);
+  return unwrap<unknown[]>(await query).length > 0;
+}
+
+/** Replaces a role's permissions in "RolePermissions". */
+async function setRolePermissions(roleId: string, permissionIds: string[]) {
+  unwrap(await db().from(T.rolePermissions).delete().eq("RoleId", roleId));
+  const unique = [...new Set(permissionIds)];
+  if (unique.length > 0) {
+    unwrap(
+      await db()
+        .from(T.rolePermissions)
+        .insert(unique.map((permissionId) => ({ RoleId: roleId, PermissionId: permissionId })))
+    );
+  }
+}
+
+export async function createRole(
+  _prev: RoleFormState,
+  formData: FormData
+): Promise<RoleFormState> {
+  await requirePermission("roles.manage");
+
+  const name = formData.get("name")?.toString().trim() ?? "";
+  const description = formData.get("description")?.toString().trim() || null;
+  const permissionIds = formData.getAll("permissionIds").map(String);
+
+  if (!name) {
+    return { error: "Role name is required." };
+  }
+
+  try {
+    if (await nameTaken(name)) {
+      return { error: "A role with this name already exists." };
+    }
+
+    const now = nowIso();
+    const created = unwrap<{ id: unknown }[]>(
+      await db()
+        .from(T.roles)
+        .insert({ Name: name, Description: description, created_at: now, updated_at: now })
+        .select("id")
+    );
+    const roleId = String(created[0].id);
+
+    try {
+      await setRolePermissions(roleId, permissionIds);
+    } catch (error) {
+      // Don't leave a half-created role behind.
+      await db().from(T.roles).delete().eq("id", roleId);
+      throw error;
+    }
+
+    revalidatePath("/roles");
+    return { success: true };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return { error: "A role with this name already exists." };
+    }
+    console.error(error);
+    return { error: error instanceof Error ? error.message : "Failed to create role." };
+  }
+}
+
+export async function updateRole(
+  id: string,
+  _prev: RoleFormState,
+  formData: FormData
+): Promise<RoleFormState> {
+  await requirePermission("roles.manage");
+
+  const name = formData.get("name")?.toString().trim() ?? "";
+  const description = formData.get("description")?.toString().trim() || null;
+  const permissionIds = formData.getAll("permissionIds").map(String);
+
+  if (!name) {
+    return { error: "Role name is required." };
+  }
+
+  try {
+    if (await nameTaken(name, id)) {
+      return { error: "A role with this name already exists." };
+    }
+    unwrap(
+      await db()
+        .from(T.roles)
+        .update({ Name: name, Description: description, updated_at: nowIso() })
+        .eq("id", id)
+    );
+    await setRolePermissions(id, permissionIds);
+    revalidatePath("/roles");
+    return { success: true };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return { error: "A role with this name already exists." };
+    }
+    console.error(error);
+    return { error: error instanceof Error ? error.message : "Failed to update role." };
+  }
+}
+
+export async function deleteRole(id: string) {
+  await requirePermission("roles.manage");
+
+  const usersCount = unwrapCount(
+    await db()
+      .from(T.users)
+      .select("id", { count: "exact", head: true })
+      .eq("RoleID", id)
+  );
+  if (usersCount > 0) {
+    throw new Error("Cannot delete a role that is assigned to users.");
+  }
+
+  unwrap(await db().from(T.rolePermissions).delete().eq("RoleId", id));
+  unwrap(await db().from(T.roles).delete().eq("id", id));
+  revalidatePath("/roles");
+}
