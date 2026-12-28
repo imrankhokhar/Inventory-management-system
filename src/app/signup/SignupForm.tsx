@@ -5,6 +5,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { EmailInput } from "@/components/forms/EmailInput";
 import { PasswordInput } from "@/components/forms/PasswordInput";
 import { signupUser, type SignupFormState } from "@/app/actions/auth";
 import { AFTER_LOGIN_PATH } from "@/lib/safe-redirect";
@@ -88,8 +89,7 @@ export function SignupForm({ logoUrl, appName }: SignupFormProps) {
           <label className="mb-1.5 block text-sm font-medium text-slate-700">
             Email
           </label>
-          <input
-            type="email"
+          <EmailInput
             name="email"
             required
             className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm outline-none ring-teal-500/30 transition focus:bg-white focus:ring-2"
@@ -102,7 +102,7 @@ export function SignupForm({ logoUrl, appName }: SignupFormProps) {
           <PasswordInput
             name="password"
             required
-            minLength={6}
+            isNew
             className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm outline-none ring-teal-500/30 transition focus:bg-white focus:ring-2"
           />
         </div>
@@ -113,7 +113,7 @@ export function SignupForm({ logoUrl, appName }: SignupFormProps) {
           <PasswordInput
             name="confirmPassword"
             required
-            minLength={6}
+            matches="password"
             className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm outline-none ring-teal-500/30 transition focus:bg-white focus:ring-2"
           />
         </div>

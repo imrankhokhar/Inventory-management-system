@@ -9,6 +9,7 @@ import { T, nowIso } from "@/lib/tables";
 import { updateAuthUserByEmail, verifyPassword } from "@/lib/auth-users";
 import { isAdminRoleName } from "@/lib/access";
 import { isSchemeId } from "@/lib/color-schemes";
+import { newPasswordError } from "@/lib/validation";
 
 /** Updates the first "AppSettings" row, creating it if the table is empty. */
 async function saveAppSettings(data: {
@@ -177,9 +178,8 @@ export async function changePassword(
     return { error: "All password fields are required." };
   }
 
-  if (newPassword.length < 6) {
-    return { error: "New password must be at least 6 characters." };
-  }
+  const invalid = newPasswordError(newPassword);
+  if (invalid) return { error: invalid };
 
   if (newPassword !== confirmPassword) {
     return { error: "New passwords do not match." };

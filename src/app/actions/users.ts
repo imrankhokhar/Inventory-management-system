@@ -11,6 +11,7 @@ import {
   findUserByEmail,
   getUserById,
 } from "@/lib/user-accounts";
+import { emailError, newPasswordError } from "@/lib/validation";
 
 export type UserFormState = {
   error?: string;
@@ -41,9 +42,8 @@ export async function createUser(
     return { error: "Name, email, and password are required." };
   }
 
-  if (password.length < 6) {
-    return { error: "Password must be at least 6 characters." };
-  }
+  const invalid = emailError(email) ?? newPasswordError(password);
+  if (invalid) return { error: invalid };
 
   try {
     if (!(await canManageRole(session.user.permissions, roleId))) {
@@ -75,9 +75,8 @@ export async function updateUser(
     return { error: "Name and email are required." };
   }
 
-  if (password && password.length < 6) {
-    return { error: "Password must be at least 6 characters." };
-  }
+  const passwordInvalid = password && newPasswordError(password);
+  if (passwordInvalid) return { error: passwordInvalid };
 
   try {
     const current = await getUserById(id);
@@ -108,6 +107,9 @@ export async function updateUser(
     }
 
     if (email !== current.email.toLowerCase()) {
+      const emailInvalid = emailError(email);
+      if (emailInvalid) return { error: emailInvalid };
+
       const clash = await findUserByEmail(email);
       if (clash && clash.id !== id) {
         return { error: "That email is already in use." };

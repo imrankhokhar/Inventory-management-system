@@ -1,6 +1,7 @@
 "use server";
 
 import { createUserWithLogin } from "@/lib/user-accounts";
+import { emailError, newPasswordError } from "@/lib/validation";
 
 export type SignupFormState = {
   error?: string;
@@ -24,9 +25,8 @@ export async function signupUser(
     return { error: "All fields are required." };
   }
 
-  if (password.length < 6) {
-    return { error: "Password must be at least 6 characters." };
-  }
+  const invalid = emailError(email) ?? newPasswordError(password);
+  if (invalid) return { error: invalid };
 
   if (password !== confirmPassword) {
     return { error: "Passwords do not match." };

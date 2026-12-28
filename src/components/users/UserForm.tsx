@@ -3,6 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createUser, updateUser, type UserFormState } from "@/app/actions/users";
+import { EmailInput } from "@/components/forms/EmailInput";
 import { PasswordInput } from "@/components/forms/PasswordInput";
 
 type Role = { id: string; name: string };
@@ -52,9 +53,9 @@ export function UserForm({ roles, user, isSelf = false, onSuccess }: UserFormPro
         <label className="mb-1.5 block text-sm font-medium text-slate-700">
           Email *
         </label>
-        <input
-          type="email"
+        <EmailInput
           name="email"
+          autoComplete="off"
           required
           defaultValue={user?.email ?? ""}
           className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
@@ -95,7 +96,7 @@ export function UserForm({ roles, user, isSelf = false, onSuccess }: UserFormPro
         <PasswordInput
           name="password"
           required={!isEdit}
-          minLength={6}
+          isNew
           className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
         />
       </div>

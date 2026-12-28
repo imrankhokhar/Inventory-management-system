@@ -145,7 +145,7 @@ export function ProfilePanel({
               <PasswordInput
                 name="newPassword"
                 required
-                minLength={6}
+                isNew
                 className="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm outline-none ring-teal-500/30 focus:ring-2"
               />
             </div>
@@ -156,7 +156,7 @@ export function ProfilePanel({
               <PasswordInput
                 name="confirmPassword"
                 required
-                minLength={6}
+                matches="newPassword"
                 className="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm outline-none ring-teal-500/30 focus:ring-2"
               />
             </div>
