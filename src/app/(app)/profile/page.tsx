@@ -2,7 +2,6 @@ import { requireAuth } from "@/lib/permissions";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ProfilePanel } from "@/components/profile/ProfilePanel";
 import { ThemePicker } from "@/components/theme/ThemePicker";
-import { ColorSchemePicker } from "@/components/theme/ColorSchemePicker";
 
 export default async function ProfilePage({
   searchParams,
@@ -18,7 +17,7 @@ export default async function ProfilePage({
       <PageHeader
         eyebrow="Account"
         title="Your profile"
-        description="Update your display name, password, appearance, and color scheme."
+        description="Update your display name, password, and appearance."
       />
       <ProfilePanel
         name={session.user.name ?? ""}
@@ -34,9 +33,6 @@ export default async function ProfilePage({
           Choose System, Light, or Dark for this browser.
         </p>
         <ThemePicker />
-      </section>
-      <section className="surface-card rounded-3xl p-6">
-        <ColorSchemePicker />
       </section>
     </div>
   );

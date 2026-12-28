@@ -2,12 +2,14 @@ import Link from "next/link";
 import { ImageIcon, Building2, Tags, Palette, ArrowUpRight } from "lucide-react";
 import { db, unwrapCount } from "@/lib/supabase";
 import { T } from "@/lib/tables";
+import { isAdminRoleName } from "@/lib/access";
 import { requirePermission } from "@/lib/permissions";
 import { getAppSettings } from "@/lib/settings";
 import { PageHeader } from "@/components/layout/PageHeader";
 
 export default async function SettingsPage() {
-  await requirePermission("settings.view");
+  const session = await requirePermission("settings.view");
+  const isAdmin = isAdminRoleName(session.user.roleName);
   const settings = await getAppSettings();
 
   const [categoriesRes, departmentsRes] = await Promise.all([
@@ -42,8 +44,10 @@ export default async function SettingsPage() {
     {
       href: "/settings/theme",
       title: "Theme",
-      description: "Choose appearance mode and one of 20 color schemes.",
-      meta: "System, Light, Dark + 20 palettes",
+      description: isAdmin
+        ? "Choose appearance mode, and the color scheme for everyone."
+        : "Choose appearance mode for this browser.",
+      meta: isAdmin ? "System, Light, Dark + 20 palettes" : "System, Light, Dark",
       icon: Palette,
     },
   ];

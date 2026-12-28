@@ -1,18 +1,26 @@
 import Link from "next/link";
+import { isAdminRoleName } from "@/lib/access";
 import { requirePermission } from "@/lib/permissions";
+import { getAppSettings } from "@/lib/settings";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ThemePicker } from "@/components/theme/ThemePicker";
 import { ColorSchemePicker } from "@/components/theme/ColorSchemePicker";
 
 export default async function ThemeSettingsPage() {
-  await requirePermission("settings.view");
+  const session = await requirePermission("settings.view");
+  const isAdmin = isAdminRoleName(session.user.roleName);
+  const { colorScheme } = await getAppSettings();
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Settings"
         title="Theme"
-        description="Choose System, Light, or Dark, then pick one of 20 color schemes."
+        description={
+          isAdmin
+            ? "Choose System, Light, or Dark for this browser, and the color scheme for everyone."
+            : "Choose System, Light, or Dark for this browser."
+        }
         actions={
           <Link
             href="/settings"
@@ -25,9 +33,11 @@ export default async function ThemeSettingsPage() {
       <section className="surface-card rounded-3xl p-6">
         <ThemePicker />
       </section>
-      <section className="surface-card rounded-3xl p-6">
-        <ColorSchemePicker />
-      </section>
+      {isAdmin && (
+        <section className="surface-card rounded-3xl p-6">
+          <ColorSchemePicker current={colorScheme} />
+        </section>
+      )}
     </div>
   );
 }

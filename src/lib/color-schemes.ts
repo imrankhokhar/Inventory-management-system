@@ -1,4 +1,3 @@
-export const SCHEME_STORAGE_KEY = "stockdesk-scheme";
 export const DEFAULT_SCHEME_ID = "harbor-teal";
 
 export type ColorScheme = {
@@ -142,16 +141,6 @@ export function getScheme(id: string | null | undefined) {
     COLOR_SCHEMES.find((scheme) => scheme.id === id) ??
     COLOR_SCHEMES.find((scheme) => scheme.id === DEFAULT_SCHEME_ID)!
   );
-}
-
-export function getStoredScheme() {
-  if (typeof window === "undefined") return DEFAULT_SCHEME_ID;
-  try {
-    const stored = window.localStorage.getItem(SCHEME_STORAGE_KEY);
-    return isSchemeId(stored) ? stored : DEFAULT_SCHEME_ID;
-  } catch {
-    return DEFAULT_SCHEME_ID;
-  }
 }
 
 export function applyScheme(id: string) {

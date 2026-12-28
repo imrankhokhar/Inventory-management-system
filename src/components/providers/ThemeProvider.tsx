@@ -10,12 +10,6 @@ import {
   useState,
 } from "react";
 import {
-  DEFAULT_SCHEME_ID,
-  SCHEME_STORAGE_KEY,
-  applyScheme,
-  getStoredScheme,
-} from "@/lib/color-schemes";
-import {
   THEME_STORAGE_KEY,
   applyTheme,
   getStoredTheme,
@@ -27,9 +21,7 @@ import {
 type ThemeContextValue = {
   preference: ThemePreference;
   resolved: ResolvedTheme;
-  scheme: string;
   setPreference: (preference: ThemePreference) => void;
-  setScheme: (scheme: string) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -37,16 +29,12 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>("system");
   const [resolved, setResolved] = useState<ResolvedTheme>("light");
-  const [scheme, setSchemeState] = useState(DEFAULT_SCHEME_ID);
 
   useLayoutEffect(() => {
     const storedTheme = getStoredTheme();
-    const storedScheme = getStoredScheme();
     setPreferenceState(storedTheme);
     setResolved(resolveTheme(storedTheme));
-    setSchemeState(storedScheme);
     applyTheme(storedTheme);
-    applyScheme(storedScheme);
   }, []);
 
   useEffect(() => {
@@ -64,11 +52,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         setPreferenceState(next);
         setResolved(resolveTheme(next));
         applyTheme(next);
-      }
-      if (event.key === SCHEME_STORAGE_KEY) {
-        const next = getStoredScheme();
-        setSchemeState(next);
-        applyScheme(next);
       }
     };
 
@@ -91,19 +74,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     applyTheme(next);
   }, []);
 
-  const setScheme = useCallback((next: string) => {
-    try {
-      window.localStorage.setItem(SCHEME_STORAGE_KEY, next);
-    } catch {
-      // Ignore storage failures and still apply the scheme for this session.
-    }
-    setSchemeState(next);
-    applyScheme(next);
-  }, []);
-
   const value = useMemo(
-    () => ({ preference, resolved, scheme, setPreference, setScheme }),
-    [preference, resolved, scheme, setPreference, setScheme]
+    () => ({ preference, resolved, setPreference }),
+    [preference, resolved, setPreference]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

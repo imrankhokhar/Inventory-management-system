@@ -82,5 +82,6 @@ export type AppSettingsRow = {
   id: number;
   appName: string;
   logoUrl: string | null;
+  colorScheme: string;
   updatedAt: string;
 };

@@ -1,18 +1,25 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { db, unwrap } from "@/lib/supabase";
+import { DbError, db, unwrap } from "@/lib/supabase";
 import { requirePermission, requireAuth } from "@/lib/permissions";
 import { getAppSettings } from "@/lib/settings";
 import { deleteImage, saveImage } from "@/lib/image-storage";
 import { T, nowIso } from "@/lib/tables";
 import { updateAuthUserByEmail, verifyPassword } from "@/lib/auth-users";
+import { isAdminRoleName } from "@/lib/access";
+import { isSchemeId } from "@/lib/color-schemes";
 
 /** Updates the first "AppSettings" row, creating it if the table is empty. */
-async function saveAppSettings(data: { appName?: string; logoUrl?: string | null }) {
+async function saveAppSettings(data: {
+  appName?: string;
+  logoUrl?: string | null;
+  colorScheme?: string;
+}) {
   const fields: Record<string, unknown> = { UpdatedAt: nowIso() };
   if (data.appName !== undefined) fields.AppName = data.appName;
   if (data.logoUrl !== undefined) fields.LogoUrl = data.logoUrl;
+  if (data.colorScheme !== undefined) fields.ColorScheme = data.colorScheme;
 
   const rows = unwrap<{ id: unknown }[]>(
     await db().from(T.appSettings).select("id").order("id", { ascending: true }).limit(1)
@@ -129,6 +136,31 @@ export async function removeLogo(): Promise<SettingsFormState> {
   revalidatePath("/settings/branding");
   revalidatePath("/login");
   return { success: true, message: "Logo removed." };
+}
+
+/** Sets the color scheme everyone sees. Only the Admin role may change it. */
+export async function saveColorScheme(id: string): Promise<SettingsFormState> {
+  const session = await requireAuth();
+  if (!isAdminRoleName(session.user.roleName)) {
+    return { error: "Only an Admin can change the color scheme." };
+  }
+  if (!isSchemeId(id)) return { error: "Please choose a color scheme from the list." };
+
+  try {
+    await saveAppSettings({ colorScheme: id });
+  } catch (error) {
+    console.error(error);
+    const missingColumn =
+      error instanceof DbError && (error.code === "PGRST204" || error.code === "42703");
+    return {
+      error: missingColumn
+        ? 'Not saved: the "AppSettings" table in Supabase needs a text column named "ColorScheme" first.'
+        : "Could not save the color scheme. Please try again.",
+    };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
 }
 
 export async function changePassword(
