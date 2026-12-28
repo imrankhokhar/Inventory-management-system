@@ -25,6 +25,7 @@ import { InventoryPagination } from "@/components/inventory/InventoryPagination"
 import {
   INVENTORY_PAGE_SIZE,
   conditionBadgeClass,
+  requestedOutcome,
   statusBadgeClass,
 } from "@/lib/inventory-meta";
 
@@ -145,17 +146,18 @@ export async function InventoryListView({
 
   const inventories: InventoryListItem[] = pageRows.map((item) => {
     const request = pendingByItem.get(item.id);
+    const outcome = request ? requestedOutcome(request, item) : null;
     return {
       ...item,
       category: named(categoryNames, item.categoryId),
       department: named(departmentNames, item.departmentId),
       updatedBy: named(userNames, item.updatedById),
       createdBy: named(userNames, item.createdById),
-      changeRequests: request
+      changeRequests: request && outcome
         ? [
             {
-              requestedStatus: request.requestedStatus,
-              requestedCondition: request.requestedCondition,
+              requestedStatus: outcome.status,
+              requestedCondition: outcome.condition,
               createdAt: request.createdAt,
             },
           ]

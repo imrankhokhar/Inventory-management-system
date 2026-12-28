@@ -7,6 +7,7 @@ import {
   namesByIds,
   pendingRequestsFor,
 } from "@/lib/queries";
+import { requestedOutcome } from "@/lib/inventory-meta";
 import { requirePermission, hasPermission } from "@/lib/permissions";
 import { InventoryForm } from "@/components/inventory/InventoryForm";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -34,19 +35,12 @@ export default async function EditInventoryPage({ params }: Props) {
 
   const pendingRow = pendingRequests[0] ?? null;
   const requesterNames = await namesByIds(T.users, [pendingRow?.requestedById]);
-  const pendingChange = pendingRow
-    ? {
-        requestedStatus: pendingRow.requestedStatus,
-        requestedCondition: pendingRow.requestedCondition,
-        requestedBy: requesterNames.has(pendingRow.requestedById)
-          ? { name: requesterNames.get(pendingRow.requestedById)! }
-          : null,
-      }
-    : null;
 
   if (!inventory) {
     notFound();
   }
+
+  const outcome = pendingRow ? requestedOutcome(pendingRow, inventory) : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -68,11 +62,12 @@ export default async function EditInventoryPage({ params }: Props) {
             "inventory.approve"
           )}
           pendingChange={
-            pendingChange
+            pendingRow && outcome
               ? {
-                  requestedStatus: pendingChange.requestedStatus,
-                  requestedCondition: pendingChange.requestedCondition,
-                  requestedByName: pendingChange.requestedBy?.name ?? "Unknown user",
+                  requestedStatus: outcome.status,
+                  requestedCondition: outcome.condition,
+                  requestedByName:
+                    requesterNames.get(pendingRow.requestedById) ?? "Unknown user",
                 }
               : null
           }

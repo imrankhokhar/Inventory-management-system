@@ -15,6 +15,7 @@ import { requirePermission, hasPermission } from "@/lib/permissions";
 import {
   isInventoryCondition,
   isInventoryStatus,
+  requestedOutcome,
 } from "@/lib/inventory-meta";
 import { KITCHEN_SLUG, slugify } from "@/lib/slug";
 import {
@@ -346,12 +347,18 @@ export async function updateInventory(
         "Requester kept the current status and condition."
       );
     } else if (canApprove && (statusChanged || conditionChanged)) {
-      await closePendingChangeRequests(
-        id,
-        "approved",
-        session.user.id,
-        "Applied directly by an approver."
-      );
+      // Close the request only if this edit did what it asked for. Otherwise it
+      // stays pending, to be approved or rejected on the Approvals page.
+      const [request] = await pendingRequestsFor([id]);
+      const outcome = request && requestedOutcome(request, form);
+      if (outcome?.status === form.status && outcome.condition === form.condition) {
+        await closePendingChangeRequests(
+          id,
+          "approved",
+          session.user.id,
+          "Applied directly by an approver."
+        );
+      }
     }
 
     revalidateInventoryViews(id);
@@ -391,13 +398,15 @@ export async function approveInventoryChange(requestId: string) {
     return;
   }
 
+  const item = await getInventoryById(request.inventoryId);
+  if (!item) return;
+
   unwrap(
     await db()
       .from(T.inventories)
       .update(
         inventoryToDb({
-          status: request.requestedStatus,
-          condition: request.requestedCondition,
+          ...requestedOutcome(request, item),
           updatedById: session.user.id,
         })
       )

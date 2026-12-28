@@ -35,6 +35,7 @@ import {
 import { PageHeader } from "@/components/layout/PageHeader";
 import {
   conditionBadgeClass,
+  requestedOutcome,
   statusBadgeClass,
 } from "@/lib/inventory-meta";
 import { InventoryThumb } from "@/components/inventory/InventoryThumb";
@@ -70,13 +71,14 @@ export default async function InventoryApprovalsPage() {
 
   const rows: PendingRequest[] = pending.map((r) => {
     const item = itemById.get(r.inventoryId);
+    const outcome = item ? requestedOutcome(r, item) : null;
     return {
       id: r.id,
       inventoryId: r.inventoryId,
-      currentStatus: r.currentStatus,
-      requestedStatus: r.requestedStatus,
-      currentCondition: r.currentCondition,
-      requestedCondition: r.requestedCondition,
+      currentStatus: item?.status ?? r.currentStatus,
+      requestedStatus: outcome?.status ?? r.requestedStatus,
+      currentCondition: item?.condition ?? r.currentCondition,
+      requestedCondition: outcome?.condition ?? r.requestedCondition,
       createdAt: r.createdAt,
       requestedBy: named(userNames, r.requestedById),
       inventory: item

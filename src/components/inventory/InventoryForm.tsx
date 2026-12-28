@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Trash2 } from "lucide-react";
 import {
@@ -74,6 +75,9 @@ export function InventoryForm({
   const [selectedDepartment, setSelectedDepartment] = useState(
     inventory?.departmentId ?? defaultDepartmentId ?? ""
   );
+  // Approvers start from the current values, so saving another change never
+  // approves a request by accident. Requesters see what they asked for.
+  const prefilledRequest = canApproveChanges ? null : pendingChange;
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
@@ -121,6 +125,17 @@ export function InventoryForm({
           Pending approval from {pendingChange.requestedByName}: status{" "}
           <strong>{pendingChange.requestedStatus}</strong>, condition{" "}
           <strong>{pendingChange.requestedCondition}</strong>.
+          {canApproveChanges && (
+            <>
+              {" "}
+              The form shows the current values, so saving other details
+              won&apos;t approve this. Review it on the{" "}
+              <Link href="/inventories/approvals" className="font-semibold underline">
+                Approvals page
+              </Link>
+              .
+            </>
+          )}
         </div>
       )}
 
@@ -229,7 +244,7 @@ export function InventoryForm({
             name="status"
             required
             defaultValue={
-              pendingChange?.requestedStatus ?? inventory?.status ?? "Active"
+              prefilledRequest?.requestedStatus ?? inventory?.status ?? "Active"
             }
             className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
           >
@@ -249,7 +264,7 @@ export function InventoryForm({
             name="condition"
             required
             defaultValue={
-              pendingChange?.requestedCondition ??
+              prefilledRequest?.requestedCondition ??
               inventory?.condition ??
               "Good"
             }

@@ -28,6 +28,32 @@ export function isInventoryCondition(
   return (INVENTORY_CONDITIONS as readonly string[]).includes(value);
 }
 
+/**
+ * Status and condition an item would have if this change request were approved.
+ * A field the requester didn't change keeps the item's current value, so a
+ * request never undoes something changed since it was made.
+ */
+export function requestedOutcome(
+  request: {
+    currentStatus: string;
+    requestedStatus: string;
+    currentCondition: string;
+    requestedCondition: string;
+  },
+  item: { status: string; condition: string }
+) {
+  return {
+    status:
+      request.requestedStatus !== request.currentStatus
+        ? request.requestedStatus
+        : item.status,
+    condition:
+      request.requestedCondition !== request.currentCondition
+        ? request.requestedCondition
+        : item.condition,
+  };
+}
+
 export function statusBadgeClass(status: string) {
   switch (status) {
     case "Active":
