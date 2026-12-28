@@ -171,6 +171,7 @@ export function LogoSettings({ appName, logoUrl, canManage }: LogoSettingsProps)
                 <button
                   type="button"
                   onClick={async () => {
+                    if (!confirm("Remove the logo? This cannot be undone.")) return;
                     await removeLogo();
                     router.refresh();
                   }}

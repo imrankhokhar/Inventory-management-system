@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil } from "lucide-react";
 import { InventoryThumb } from "@/components/inventory/InventoryThumb";
 import { db, unwrap, unwrapCount } from "@/lib/supabase";
 import type { InventoryRow } from "@/lib/db-types";
@@ -17,7 +17,7 @@ import {
   pendingRequestsFor,
 } from "@/lib/queries";
 import { requirePermission, hasPermission } from "@/lib/permissions";
-import { deleteInventory } from "@/app/actions/inventory";
+import { DeleteInventoryButton } from "@/components/inventory/DeleteInventoryButton";
 import { KITCHEN_SLUG } from "@/lib/slug";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { InventoryFilters } from "@/components/inventory/InventoryFilters";
@@ -334,20 +334,11 @@ export async function InventoryListView({
                             </Link>
                           )}
                           {canDelete && (
-                            <form
-                              action={async () => {
-                                "use server";
-                                await deleteInventory(item.id);
-                              }}
-                            >
-                              <button
-                                type="submit"
-                                className="rounded-xl border border-red-100 p-2 text-red-600 hover:bg-red-50"
-                                title="Delete"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </form>
+                            <DeleteInventoryButton
+                              id={item.id}
+                              name={item.name}
+                              sku={item.sku}
+                            />
                           )}
                         </div>
                       </td>
