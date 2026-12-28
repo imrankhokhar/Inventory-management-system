@@ -1,5 +1,4 @@
-import { mkdir, unlink, writeFile } from "fs/promises";
-import path from "path";
+import { deleteImage, saveImage } from "@/lib/image-storage";
 
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -29,26 +28,10 @@ export function validateInventoryImage(file: File) {
 }
 
 export async function saveInventoryImage(file: File, sku: string) {
-  const uploadsDir = path.join(process.cwd(), "public", "uploads");
-  await mkdir(uploadsDir, { recursive: true });
-
-  const filename = `inventory-${sku.toLowerCase()}-${Date.now()}.${extensionFor(file.type)}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(uploadsDir, filename), buffer);
-  return `/uploads/${filename}`;
+  const safeSku = sku.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  return saveImage(file, `inventory-${safeSku}-${Date.now()}.${extensionFor(file.type)}`);
 }
 
 export async function deleteInventoryImage(imageUrl: string | null | undefined) {
-  if (!imageUrl?.startsWith("/uploads/")) {
-    return;
-  }
-
-  const filename = path.basename(imageUrl);
-  if (!filename.startsWith("inventory-")) {
-    return;
-  }
-
-  await unlink(path.join(process.cwd(), "public", "uploads", filename)).catch(
-    () => undefined
-  );
+  await deleteImage(imageUrl, "inventory");
 }

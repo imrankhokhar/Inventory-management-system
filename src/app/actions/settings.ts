@@ -1,11 +1,10 @@
 "use server";
 
-import { mkdir, writeFile, unlink } from "fs/promises";
-import path from "path";
 import { revalidatePath } from "next/cache";
 import { db, unwrap } from "@/lib/supabase";
 import { requirePermission, requireAuth } from "@/lib/permissions";
 import { getAppSettings } from "@/lib/settings";
+import { deleteImage, saveImage } from "@/lib/image-storage";
 import { T, nowIso } from "@/lib/tables";
 import { updateAuthUserByEmail, verifyPassword } from "@/lib/auth-users";
 
@@ -91,22 +90,16 @@ export async function uploadLogo(
             ? "svg"
             : "jpg";
 
-    const uploadsDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadsDir, { recursive: true });
-
     const current = await getAppSettings();
-    if (current.logoUrl?.startsWith("/uploads/")) {
-      const oldPath = path.join(process.cwd(), "public", current.logoUrl);
-      await unlink(oldPath).catch(() => undefined);
+    const logoUrl = await saveImage(file, `logo-${Date.now()}.${ext}`);
+    try {
+      await saveAppSettings({ logoUrl });
+    } catch (error) {
+      await deleteImage(logoUrl, "logo");
+      throw error;
     }
-
-    const filename = `logo-${Date.now()}.${ext}`;
-    const buffer = Buffer.from(await file.arrayBuffer());
-    await writeFile(path.join(uploadsDir, filename), buffer);
-
-    const logoUrl = `/uploads/${filename}`;
-
-    await saveAppSettings({ logoUrl });
+    // Only remove the old logo once the new one is in use.
+    await deleteImage(current.logoUrl, "logo");
 
     revalidatePath("/", "layout");
     revalidatePath("/settings");
@@ -128,12 +121,8 @@ export async function removeLogo(): Promise<SettingsFormState> {
   await requirePermission("settings.manage");
 
   const current = await getAppSettings();
-  if (current.logoUrl?.startsWith("/uploads/")) {
-    const oldPath = path.join(process.cwd(), "public", current.logoUrl);
-    await unlink(oldPath).catch(() => undefined);
-  }
-
   await saveAppSettings({ logoUrl: null });
+  await deleteImage(current.logoUrl, "logo");
 
   revalidatePath("/", "layout");
   revalidatePath("/settings");
