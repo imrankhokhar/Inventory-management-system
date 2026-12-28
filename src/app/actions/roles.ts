@@ -23,15 +23,33 @@ async function nameTaken(name: string, exceptId?: string) {
   return unwrap<unknown[]>(await query).length > 0;
 }
 
-/** Replaces a role's permissions in "RolePermissions". */
+/**
+ * Replaces a role's permissions in "RolePermissions". Only touches what changed,
+ * and adds before removing, so a failed save never wipes existing permissions.
+ */
 async function setRolePermissions(roleId: string, permissionIds: string[]) {
-  unwrap(await db().from(T.rolePermissions).delete().eq("RoleId", roleId));
-  const unique = [...new Set(permissionIds)];
-  if (unique.length > 0) {
+  const links = unwrap<{ PermissionId: unknown }[]>(
+    await db().from(T.rolePermissions).select("PermissionId").eq("RoleId", roleId)
+  );
+  const current = new Set(links.map((row) => String(row.PermissionId)));
+  const wanted = new Set(permissionIds);
+  const added = [...wanted].filter((id) => !current.has(id));
+  const removed = [...current].filter((id) => !wanted.has(id));
+
+  if (added.length > 0) {
     unwrap(
       await db()
         .from(T.rolePermissions)
-        .insert(unique.map((permissionId) => ({ RoleId: roleId, PermissionId: permissionId })))
+        .insert(added.map((permissionId) => ({ RoleId: roleId, PermissionId: permissionId })))
+    );
+  }
+  if (removed.length > 0) {
+    unwrap(
+      await db()
+        .from(T.rolePermissions)
+        .delete()
+        .eq("RoleId", roleId)
+        .in("PermissionId", removed)
     );
   }
 }
