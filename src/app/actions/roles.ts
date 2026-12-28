@@ -4,6 +4,13 @@ import { revalidatePath } from "next/cache";
 import { db, isUniqueViolation, unwrap, unwrapCount } from "@/lib/supabase";
 import { requirePermission } from "@/lib/permissions";
 import { T, escapeLike, nowIso } from "@/lib/tables";
+import { ALL_PERMISSION_KEYS } from "@/lib/permission-keys";
+import {
+  coversPermissions,
+  isAdminRoleName,
+  loadRoleAndPermissions,
+  permissionKeysByIds,
+} from "@/lib/access";
 
 export type RoleFormState = {
   error?: string;
@@ -29,11 +36,24 @@ async function setRolePermissions(roleId: string, permissionIds: string[]) {
   }
 }
 
+/** True if a role with this name and these permissions stays within `own`. */
+async function canGrant(own: string[], name: string, permissionIds: string[]) {
+  const keys = isAdminRoleName(name)
+    ? [...ALL_PERMISSION_KEYS]
+    : await permissionKeysByIds(permissionIds);
+  return coversPermissions(own, keys);
+}
+
+async function canManageRole(own: string[], roleId: string) {
+  const { permissions } = await loadRoleAndPermissions(roleId);
+  return coversPermissions(own, permissions);
+}
+
 export async function createRole(
   _prev: RoleFormState,
   formData: FormData
 ): Promise<RoleFormState> {
-  await requirePermission("roles.manage");
+  const session = await requirePermission("roles.manage");
 
   const name = formData.get("name")?.toString().trim() ?? "";
   const description = formData.get("description")?.toString().trim() || null;
@@ -44,6 +64,9 @@ export async function createRole(
   }
 
   try {
+    if (!(await canGrant(session.user.permissions, name, permissionIds))) {
+      return { error: "You can't give a role more access than your own." };
+    }
     if (await nameTaken(name)) {
       return { error: "A role with this name already exists." };
     }
@@ -81,7 +104,7 @@ export async function updateRole(
   _prev: RoleFormState,
   formData: FormData
 ): Promise<RoleFormState> {
-  await requirePermission("roles.manage");
+  const session = await requirePermission("roles.manage");
 
   const name = formData.get("name")?.toString().trim() ?? "";
   const description = formData.get("description")?.toString().trim() || null;
@@ -92,6 +115,12 @@ export async function updateRole(
   }
 
   try {
+    if (!(await canManageRole(session.user.permissions, id))) {
+      return { error: "You can't edit a role that has more access than you." };
+    }
+    if (!(await canGrant(session.user.permissions, name, permissionIds))) {
+      return { error: "You can't give a role more access than your own." };
+    }
     if (await nameTaken(name, id)) {
       return { error: "A role with this name already exists." };
     }
@@ -114,7 +143,10 @@ export async function updateRole(
 }
 
 export async function deleteRole(id: string) {
-  await requirePermission("roles.manage");
+  const session = await requirePermission("roles.manage");
+  if (!(await canManageRole(session.user.permissions, id))) {
+    throw new Error("You can't delete a role that has more access than you.");
+  }
 
   const usersCount = unwrapCount(
     await db()

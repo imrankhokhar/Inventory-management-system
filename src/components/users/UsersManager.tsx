@@ -13,6 +13,7 @@ type UserRow = {
   roleId: string;
   roleName: string;
   active: boolean;
+  manageable: boolean;
   createdAt: string;
 };
 
@@ -135,7 +136,7 @@ export function UsersManager({
                   {(canEdit || canDelete) && (
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-2">
-                        {canEdit && (
+                        {canEdit && user.manageable && (
                           <button
                             type="button"
                             onClick={() => {
@@ -147,7 +148,7 @@ export function UsersManager({
                             <Pencil className="h-4 w-4" />
                           </button>
                         )}
-                        {canDelete && user.id !== currentUserId && (
+                        {canDelete && user.manageable && user.id !== currentUserId && (
                           <button
                             type="button"
                             onClick={async () => {

@@ -1,4 +1,4 @@
-// Server-only: what a role allows.
+// Server-only: what a role allows, and who may hand that access to others.
 import { cache } from "react";
 import { db, unwrap } from "@/lib/supabase";
 import { ALL_PERMISSION_KEYS } from "@/lib/permission-keys";
@@ -63,3 +63,12 @@ export const loadCurrentAccess = cache(async (userId: string) => {
     permissions,
   };
 });
+
+/**
+ * Nobody may grant, or manage an account or role with, access they don't have.
+ * Keys the app doesn't use are ignored, so Admin always passes.
+ */
+export function coversPermissions(own: string[], target: string[]) {
+  const known: readonly string[] = ALL_PERMISSION_KEYS;
+  return target.every((key) => own.includes(key) || !known.includes(key));
+}

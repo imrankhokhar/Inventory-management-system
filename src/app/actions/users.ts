@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db, unwrap } from "@/lib/supabase";
 import { requirePermission } from "@/lib/permissions";
 import { T, nowIso } from "@/lib/tables";
+import { coversPermissions, loadRoleAndPermissions } from "@/lib/access";
 import { deleteAuthUserByEmail, updateAuthUserByEmail } from "@/lib/auth-users";
 import {
   createUserWithLogin,
@@ -16,11 +17,17 @@ export type UserFormState = {
   success?: boolean;
 };
 
+/** True if the role gives nothing beyond the signed-in user's own access. */
+async function canManageRole(ownPermissions: string[], roleId: string | null) {
+  const { permissions } = await loadRoleAndPermissions(roleId);
+  return coversPermissions(ownPermissions, permissions);
+}
+
 export async function createUser(
   _prev: UserFormState,
   formData: FormData
 ): Promise<UserFormState> {
-  await requirePermission("users.create");
+  const session = await requirePermission("users.create");
 
   const name = formData.get("name")?.toString().trim() ?? "";
   const email = formData.get("email")?.toString().trim().toLowerCase() ?? "";
@@ -36,6 +43,9 @@ export async function createUser(
   }
 
   try {
+    if (!(await canManageRole(session.user.permissions, roleId))) {
+      return { error: "You can't assign a role with more access than your own." };
+    }
     await createUserWithLogin({ name, email, password, roleId });
     revalidatePath("/users");
     return { success: true };
@@ -50,7 +60,7 @@ export async function updateUser(
   _prev: UserFormState,
   formData: FormData
 ): Promise<UserFormState> {
-  await requirePermission("users.edit");
+  const session = await requirePermission("users.edit");
 
   const name = formData.get("name")?.toString().trim() ?? "";
   const email = formData.get("email")?.toString().trim().toLowerCase() ?? "";
@@ -70,6 +80,17 @@ export async function updateUser(
     const current = await getUserById(id);
     if (!current) {
       return { error: "User not found." };
+    }
+
+    if (!(await canManageRole(session.user.permissions, current.roleId))) {
+      return { error: "You can't edit a user who has more access than you." };
+    }
+    if (
+      roleId &&
+      roleId !== current.roleId &&
+      !(await canManageRole(session.user.permissions, roleId))
+    ) {
+      return { error: "You can't assign a role with more access than your own." };
     }
 
     if (email !== current.email.toLowerCase()) {
@@ -109,6 +130,9 @@ export async function deleteUser(id: string) {
   }
 
   const user = await getUserById(id);
+  if (user && !(await canManageRole(session.user.permissions, user.roleId))) {
+    throw new Error("You can't delete a user who has more access than you.");
+  }
   unwrap(await db().from(T.users).delete().eq("id", id));
   if (user?.email) {
     await deleteAuthUserByEmail(user.email);
