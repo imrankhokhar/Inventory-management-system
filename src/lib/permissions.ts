@@ -17,7 +17,13 @@ export async function requirePermission(permission: string | string[]) {
   );
 
   if (!hasAccess) {
-    redirect("/dashboard?error=unauthorized");
+    // The dashboard needs a permission too; without it, use the profile page,
+    // which only needs a login (otherwise this would redirect forever).
+    redirect(
+      session.user.permissions.includes("dashboard.view")
+        ? "/dashboard?error=unauthorized"
+        : "/profile"
+    );
   }
 
   return session;
