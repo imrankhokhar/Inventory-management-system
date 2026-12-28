@@ -1,7 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { db } from "@/lib/supabase";
-import { ALL_PERMISSION_KEYS } from "@/lib/permission-keys";
+import { loadCurrentAccess, loadRoleAndPermissions } from "@/lib/access";
 import { verifyPassword } from "@/lib/auth-users";
 
 /**
@@ -11,6 +11,8 @@ import { verifyPassword } from "@/lib/auth-users";
  * 2. The matching row in the "User" table supplies name, role and Active flag.
  * 3. Permissions come from "RolePermissions" -> "Permissions"."Key".
  *    A role named "Admin" always gets every permission.
+ * 4. Role, permissions and Active are re-read on every request (jwt callback),
+ *    so access changes apply immediately instead of at the next login.
  *
  * Table / column names below match the existing Supabase tables exactly.
  */
@@ -42,45 +44,6 @@ async function findAppUser(email: string, authUserId: string) {
   if (!byId.error && byId.data?.[0]) return byId.data[0] as AppUserRow;
 
   return null;
-}
-
-async function loadRoleAndPermissions(roleId: string | number | null) {
-  if (roleId === null || roleId === undefined || roleId === "") {
-    return { roleName: "No role", permissions: [] as string[] };
-  }
-
-  const role = await db().from("Role").select("id, Name").eq("id", roleId).maybeSingle();
-  if (role.error) throw new Error(`[auth] Reading "Role" failed: ${role.error.message}`);
-
-  const roleName: string = role.data?.Name ?? "No role";
-
-  if (roleName.trim().toLowerCase() === "admin") {
-    return { roleName, permissions: [...ALL_PERMISSION_KEYS] as string[] };
-  }
-
-  const links = await db()
-    .from("RolePermissions")
-    .select("PermissionId")
-    .eq("RoleId", roleId);
-  if (links.error) {
-    throw new Error(`[auth] Reading "RolePermissions" failed: ${links.error.message}`);
-  }
-
-  const permissionIds = (links.data ?? []).map((row) => row.PermissionId);
-  if (permissionIds.length === 0) {
-    return { roleName, permissions: [] as string[] };
-  }
-
-  const perms = await db().from("Permissions").select("Key").in("id", permissionIds);
-  if (perms.error) {
-    throw new Error(`[auth] Reading "Permissions" failed: ${perms.error.message}`);
-  }
-
-  const permissions = (perms.data ?? [])
-    .map((row) => row.Key as string | null)
-    .filter((key): key is string => Boolean(key));
-
-  return { roleName, permissions };
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -140,8 +103,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.roleId = user.roleId;
         token.roleName = user.roleName;
         token.permissions = user.permissions;
+        return token;
       }
-      return token;
+
+      // Returning null signs the user out (account deleted or deactivated).
+      // A database error also ends the session rather than trusting old access.
+      const access = await loadCurrentAccess(token.id as string);
+      if (!access) return null;
+      return { ...token, ...access };
     },
     async session({ session, token }) {
       if (session.user) {
