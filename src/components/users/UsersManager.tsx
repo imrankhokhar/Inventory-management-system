@@ -26,7 +26,7 @@ type UsersManagerProps = {
   canCreate: boolean;
   canEdit: boolean;
   canDelete: boolean;
-  deleteUserAction: (id: string) => Promise<void>;
+  deleteUserAction: (id: string) => Promise<{ error?: string }>;
 };
 
 export function UsersManager({
@@ -41,6 +41,7 @@ export function UsersManager({
   const router = useRouter();
   const [mode, setMode] = useState<"list" | "create" | "edit">("list");
   const [editing, setEditing] = useState<UserRow | null>(null);
+  const [error, setError] = useState("");
 
   return (
     <div className="space-y-6">
@@ -65,6 +66,10 @@ export function UsersManager({
         }
       />
 
+      {error && (
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+      )}
+
       {mode !== "list" && (
         <div className="surface-card rounded-3xl p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -80,7 +85,9 @@ export function UsersManager({
             </button>
           </div>
           <UserForm
+            key={editing?.id ?? "new"}
             roles={roles}
+            isSelf={editing?.id === currentUserId}
             user={
               editing
                 ? {
@@ -152,12 +159,14 @@ export function UsersManager({
                           <button
                             type="button"
                             onClick={async () => {
+                              setError("");
                               if (
                                 confirm(
                                   `Delete user ${user.name}? This cannot be undone.`
                                 )
                               ) {
-                                await deleteUserAction(user.id);
+                                const result = await deleteUserAction(user.id);
+                                if (result.error) setError(result.error);
                                 router.refresh();
                               }
                             }}

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db, unwrap } from "@/lib/supabase";
 import { requirePermission } from "@/lib/permissions";
 import { T, nowIso } from "@/lib/tables";
-import { coversPermissions, loadRoleAndPermissions } from "@/lib/access";
+import { coversPermissions, isLastActiveAdmin, loadRoleAndPermissions } from "@/lib/access";
 import { deleteAuthUserByEmail, updateAuthUserByEmail } from "@/lib/auth-users";
 import {
   createUserWithLogin,
@@ -16,6 +16,9 @@ export type UserFormState = {
   error?: string;
   success?: boolean;
 };
+
+const LAST_ADMIN_ERROR =
+  "This is the only active Admin. Make another user an Admin first.";
 
 /** True if the role gives nothing beyond the signed-in user's own access. */
 async function canManageRole(ownPermissions: string[], roleId: string | null) {
@@ -93,6 +96,17 @@ export async function updateUser(
       return { error: "You can't assign a role with more access than your own." };
     }
 
+    // Keep at least one active Admin, so nobody can lock everyone out.
+    const roleChanged = Boolean(roleId) && roleId !== current.roleId;
+    const deactivated = current.active && !active;
+    if (current.id === session.user.id) {
+      if (deactivated) return { error: "You can't deactivate your own account." };
+      if (roleChanged) return { error: "You can't change your own role." };
+    }
+    if ((roleChanged || deactivated) && (await isLastActiveAdmin(current.id))) {
+      return { error: LAST_ADMIN_ERROR };
+    }
+
     if (email !== current.email.toLowerCase()) {
       const clash = await findUserByEmail(email);
       if (clash && clash.id !== id) {
@@ -123,19 +137,24 @@ export async function updateUser(
   }
 }
 
-export async function deleteUser(id: string) {
+/** Returns errors instead of throwing, because production hides thrown messages. */
+export async function deleteUser(id: string): Promise<{ error?: string }> {
   const session = await requirePermission("users.delete");
-  if (session.user.id === id) {
-    throw new Error("You cannot delete your own account.");
-  }
 
   const user = await getUserById(id);
-  if (user && !(await canManageRole(session.user.permissions, user.roleId))) {
-    throw new Error("You can't delete a user who has more access than you.");
+  if (!user) return { error: "User not found." };
+  if (user.id === session.user.id) {
+    return { error: "You can't delete your own account." };
   }
+  if (!(await canManageRole(session.user.permissions, user.roleId))) {
+    return { error: "You can't delete a user who has more access than you." };
+  }
+  if (await isLastActiveAdmin(user.id)) return { error: LAST_ADMIN_ERROR };
+
   unwrap(await db().from(T.users).delete().eq("id", id));
-  if (user?.email) {
+  if (user.email) {
     await deleteAuthUserByEmail(user.email);
   }
   revalidatePath("/users");
+  return {};
 }

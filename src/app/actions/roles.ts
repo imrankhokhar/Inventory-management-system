@@ -139,6 +139,11 @@ export async function updateRole(
     if (!(await canGrant(session.user.permissions, name, permissionIds))) {
       return { error: "You can't give a role more access than your own." };
     }
+    // Admin access depends on this name, so renaming it would leave no Admins.
+    const { roleName } = await loadRoleAndPermissions(id);
+    if (isAdminRoleName(roleName) && !isAdminRoleName(name)) {
+      return { error: "The Admin role can't be renamed." };
+    }
     if (await nameTaken(name, id)) {
       return { error: "A role with this name already exists." };
     }

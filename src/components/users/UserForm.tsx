@@ -16,12 +16,13 @@ type UserFormProps = {
     roleId: string;
     active: boolean;
   };
+  isSelf?: boolean;
   onSuccess?: () => void;
 };
 
 const initialState: UserFormState = {};
 
-export function UserForm({ roles, user, onSuccess }: UserFormProps) {
+export function UserForm({ roles, user, isSelf = false, onSuccess }: UserFormProps) {
   const router = useRouter();
   const isEdit = Boolean(user);
   const action = isEdit ? updateUser.bind(null, user!.id) : createUser;
@@ -63,11 +64,14 @@ export function UserForm({ roles, user, onSuccess }: UserFormProps) {
         <label className="mb-1.5 block text-sm font-medium text-slate-700">
           Role *
         </label>
+        {/* Disabled fields aren't submitted, so send your own values unchanged. */}
+        {isSelf && <input type="hidden" name="roleId" value={user?.roleId ?? ""} />}
         <select
-          name="roleId"
+          name={isSelf ? undefined : "roleId"}
           required
+          disabled={isSelf}
           defaultValue={user?.roleId ?? ""}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2 disabled:opacity-60"
         >
           <option value="" disabled>
             Select role
@@ -78,6 +82,11 @@ export function UserForm({ roles, user, onSuccess }: UserFormProps) {
             </option>
           ))}
         </select>
+        {isSelf && (
+          <p className="mt-1.5 text-xs text-slate-500">
+            You can&apos;t change your own role or deactivate yourself. Ask another Admin.
+          </p>
+        )}
       </div>
       <div>
         <label className="mb-1.5 block text-sm font-medium text-slate-700">
@@ -90,7 +99,8 @@ export function UserForm({ roles, user, onSuccess }: UserFormProps) {
           className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
         />
       </div>
-      {isEdit && (
+      {isSelf && <input type="hidden" name="active" value="on" />}
+      {isEdit && !isSelf && (
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input
             type="checkbox"

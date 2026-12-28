@@ -64,6 +64,22 @@ export const loadCurrentAccess = cache(async (userId: string) => {
   };
 });
 
+/** True if this user is an active Admin and there is no other active Admin. */
+export async function isLastActiveAdmin(userId: string) {
+  const roles = unwrap<Raw[]>(await db().from(T.roles).select("id, Name"));
+  const adminRoleIds = roles
+    .filter((role) => isAdminRoleName(String(role.Name ?? "")))
+    .map((role) => String(role.id));
+  if (adminRoleIds.length === 0) return false;
+
+  const admins = unwrap<Raw[]>(
+    await db().from(T.users).select(USER_COLUMNS).in("RoleID", adminRoleIds)
+  )
+    .map(toUser)
+    .filter((user) => user.active);
+  return admins.length === 1 && admins[0].id === userId;
+}
+
 /**
  * Nobody may grant, or manage an account or role with, access they don't have.
  * Keys the app doesn't use are ignored, so Admin always passes.
