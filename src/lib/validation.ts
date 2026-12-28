@@ -15,6 +15,10 @@ export const PASSWORD_RULES = [
   { label: "An uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
   { label: "A lowercase letter", test: (p: string) => /[a-z]/.test(p) },
   { label: "A number", test: (p: string) => /[0-9]/.test(p) },
+  {
+    label: "A special character (like ! @ # $)",
+    test: (p: string) => /[^\p{L}\p{N}\s]/u.test(p),
+  },
 ];
 
 /** Supabase Auth ignores or rejects anything past this many bytes. */
