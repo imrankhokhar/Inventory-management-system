@@ -18,6 +18,7 @@ import {
 } from "@/lib/queries";
 import { requirePermission, hasPermission } from "@/lib/permissions";
 import { deleteInventory } from "@/app/actions/inventory";
+import { KITCHEN_SLUG } from "@/lib/slug";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { InventoryFilters } from "@/components/inventory/InventoryFilters";
 import { InventoryPagination } from "@/components/inventory/InventoryPagination";
@@ -73,7 +74,9 @@ export async function InventoryListView({
   const categories = categoryRows.map(({ id, name }) => ({ id, name }));
   const departments = departmentRows.map(({ id, name, slug }) => ({ id, name, slug }));
 
-  const kitchenDepartment = departments.find((d) => d.slug === "kitchen");
+  const kitchenDepartment = departments.find((d) => d.slug === KITCHEN_SLUG);
+  // Without a kitchen department, show nothing rather than every item.
+  const kitchenMissing = kitchenOnly && !kitchenDepartment;
   const requestedPage = Math.max(1, Number(searchParams.page) || 1);
 
   // Characters that would break PostgREST's `or=(...)` filter syntax.
@@ -100,9 +103,9 @@ export async function InventoryListView({
     return query;
   };
 
-  const total = unwrapCount(
-    await buildQuery("id", { count: "exact", head: true })
-  );
+  const total = kitchenMissing
+    ? 0
+    : unwrapCount(await buildQuery("id", { count: "exact", head: true }));
   const totalPages = Math.max(1, Math.ceil(total / INVENTORY_PAGE_SIZE));
   const page = Math.min(requestedPage, totalPages);
   const from = (page - 1) * INVENTORY_PAGE_SIZE;
@@ -175,7 +178,7 @@ export async function InventoryListView({
             : "Track items with department, category, status, condition, and notes."
         }
         actions={
-          canCreate ? (
+          canCreate && !kitchenMissing ? (
             <Link
               href={addHref}
               className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-lg shadow-black/10 transition hover:bg-slate-100"
@@ -194,6 +197,14 @@ export async function InventoryListView({
         </div>
       )}
 
+      {kitchenMissing && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          No Kitchen department was found. In Settings → Departments, add one
+          named &quot;Kitchen&quot;, or rename your kitchen department to
+          &quot;Kitchen&quot;. You can change the name again afterwards.
+        </div>
+      )}
+
       <Suspense
         fallback={
           <div className="surface-card rounded-3xl p-4 text-sm text-slate-500">
@@ -204,7 +215,7 @@ export async function InventoryListView({
         <InventoryFilters
           categories={categories}
           departments={departments}
-          lockDepartmentId={kitchenOnly ? kitchenDepartment?.id : undefined}
+          lockDepartmentId={kitchenOnly ? (kitchenDepartment?.id ?? "none") : undefined}
         />
       </Suspense>
 

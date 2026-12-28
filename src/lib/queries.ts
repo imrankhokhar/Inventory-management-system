@@ -42,6 +42,15 @@ export async function getDepartmentSlug(id: string) {
   return rows[0]?.Slug ? String(rows[0].Slug) : null;
 }
 
+/** `base`, or `base-2`, `base-3`, ... if another department already uses it. */
+export async function uniqueDepartmentSlug(base: string) {
+  const rows = unwrap<Raw[]>(await db().from(T.departments).select("Slug"));
+  const taken = new Set(rows.map((row) => String(row.Slug ?? "")));
+  let slug = base;
+  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+  return slug;
+}
+
 /** Map of id -> Name for the given ids in a table with a "Name" column. */
 export async function namesByIds(table: string, ids: (string | null | undefined)[]) {
   const unique = uniqueIds(ids);

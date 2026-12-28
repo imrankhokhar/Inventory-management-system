@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { db, isUniqueViolation, unwrap, unwrapCount } from "@/lib/supabase";
 import { requirePermission } from "@/lib/permissions";
-import { slugify } from "@/lib/slug";
+import { uniqueDepartmentSlug } from "@/lib/queries";
+import { KITCHEN_SLUG, slugify } from "@/lib/slug";
 import { T, escapeLike, nowIso } from "@/lib/tables";
 
 export type DepartmentFormState = {
@@ -19,15 +20,10 @@ function revalidateInventoryPaths() {
   revalidatePath("/dashboard");
 }
 
-async function nameOrSlugTaken(name: string, slug: string, exceptId?: string) {
-  let byName = db().from(T.departments).select("id").ilike("Name", escapeLike(name)).limit(1);
-  let bySlug = db().from(T.departments).select("id").eq("Slug", slug).limit(1);
-  if (exceptId) {
-    byName = byName.neq("id", exceptId);
-    bySlug = bySlug.neq("id", exceptId);
-  }
-  const [a, b] = await Promise.all([byName, bySlug]);
-  return unwrap<unknown[]>(a).length > 0 || unwrap<unknown[]>(b).length > 0;
+async function nameTaken(name: string, exceptId?: string) {
+  let query = db().from(T.departments).select("id").ilike("Name", escapeLike(name)).limit(1);
+  if (exceptId) query = query.neq("id", exceptId);
+  return unwrap<unknown[]>(await query).length > 0;
 }
 
 export async function createDepartment(
@@ -45,14 +41,14 @@ export async function createDepartment(
   }
 
   try {
-    if (await nameOrSlugTaken(name, slug)) {
+    if (await nameTaken(name)) {
       return { error: "Department name already exists." };
     }
     const now = nowIso();
     unwrap(
       await db().from(T.departments).insert({
         Name: name,
-        Slug: slug,
+        Slug: await uniqueDepartmentSlug(slug),
         Description: description,
         createdAt: now,
         updatedAt: now,
@@ -85,15 +81,21 @@ export async function updateDepartment(
   }
 
   try {
-    if (await nameOrSlugTaken(name, slug, id)) {
+    if (await nameTaken(name, id)) {
       return { error: "Department name already exists." };
     }
-    unwrap(
-      await db()
-        .from(T.departments)
-        .update({ Name: name, Slug: slug, Description: description, updatedAt: nowIso() })
-        .eq("id", id)
-    );
+    // The slug stays the same on rename, because the Kitchen page finds its
+    // department by slug. Exception: naming a department "Kitchen" when none
+    // has the kitchen slug makes it the kitchen department.
+    const fields: Record<string, unknown> = {
+      Name: name,
+      Description: description,
+      updatedAt: nowIso(),
+    };
+    if (slug === KITCHEN_SLUG && (await uniqueDepartmentSlug(slug)) === slug) {
+      fields.Slug = slug;
+    }
+    unwrap(await db().from(T.departments).update(fields).eq("id", id));
     revalidateInventoryPaths();
     return { success: true };
   } catch (error) {

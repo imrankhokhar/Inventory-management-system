@@ -8,6 +8,7 @@ import {
   getDepartmentSlug,
   getInventoryById,
   pendingRequestsFor,
+  uniqueDepartmentSlug,
 } from "@/lib/queries";
 import { generateNextSku } from "@/lib/sku";
 import { requirePermission, hasPermission } from "@/lib/permissions";
@@ -15,7 +16,7 @@ import {
   isInventoryCondition,
   isInventoryStatus,
 } from "@/lib/inventory-meta";
-import { slugify } from "@/lib/slug";
+import { KITCHEN_SLUG, slugify } from "@/lib/slug";
 import {
   deleteInventoryImage,
   getInventoryImageFile,
@@ -84,7 +85,12 @@ async function resolveDepartmentId(
     const created = unwrap<{ id: unknown }[]>(
       await db()
         .from(T.departments)
-        .insert({ Name: newDepartmentName, Slug: slug, createdAt: now, updatedAt: now })
+        .insert({
+          Name: newDepartmentName,
+          Slug: await uniqueDepartmentSlug(slug),
+          createdAt: now,
+          updatedAt: now,
+        })
         .select("id")
     );
     return String(created[0].id);
@@ -217,7 +223,7 @@ export async function createInventory(
     revalidateInventoryViews();
     return {
       success: true,
-      redirectTo: departmentSlug === "kitchen" ? "/inventories/kitchen" : "/inventories",
+      redirectTo: departmentSlug === KITCHEN_SLUG ? "/inventories/kitchen" : "/inventories",
     };
   } catch (error) {
     console.error(error);
@@ -349,7 +355,7 @@ export async function updateInventory(
     }
 
     revalidateInventoryViews(id);
-    const listPath = departmentSlug === "kitchen" ? "/inventories/kitchen" : "/inventories";
+    const listPath = departmentSlug === KITCHEN_SLUG ? "/inventories/kitchen" : "/inventories";
     return {
       success: true,
       message: needsApproval
