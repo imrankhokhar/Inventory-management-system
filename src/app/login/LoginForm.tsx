@@ -6,6 +6,7 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { PasswordInput } from "@/components/forms/PasswordInput";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 type LoginFormProps = {
   logoUrl?: string | null;
@@ -15,7 +16,7 @@ type LoginFormProps = {
 export function LoginForm({ logoUrl, appName }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl = safeRedirectPath(searchParams.get("callbackUrl"));
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 

@@ -2,27 +2,56 @@
 
 import { useActionState, useEffect } from "react";
 import Link from "next/link";
+import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { PasswordInput } from "@/components/forms/PasswordInput";
 import { signupUser, type SignupFormState } from "@/app/actions/auth";
+import { AFTER_LOGIN_PATH } from "@/lib/safe-redirect";
 
 type SignupFormProps = {
   logoUrl?: string | null;
   appName: string;
 };
 
-const initialState: SignupFormState = {};
+type SignupState = SignupFormState & { redirectTo?: string };
+
+const initialState: SignupState = {};
+
+/** Creates the account, then signs in with it. */
+async function signupAndSignIn(
+  prev: SignupState,
+  formData: FormData
+): Promise<SignupState> {
+  const result = await signupUser(prev, formData);
+  if (!result.success) return result;
+
+  const login = await signIn("credentials", {
+    email: formData.get("email"),
+    password: formData.get("password"),
+    redirect: false,
+  }).catch(() => null);
+
+  // The account exists either way; if signing in failed, let them log in.
+  return {
+    success: true,
+    redirectTo: login && !login.error ? AFTER_LOGIN_PATH : "/login",
+  };
+}
 
 export function SignupForm({ logoUrl, appName }: SignupFormProps) {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState(signupUser, initialState);
+  const [state, formAction, pending] = useActionState(
+    signupAndSignIn,
+    initialState
+  );
 
   useEffect(() => {
-    if (state.success) {
-      router.push("/login");
+    if (state.redirectTo) {
+      router.push(state.redirectTo);
+      router.refresh();
     }
-  }, [state.success, router]);
+  }, [state.redirectTo, router]);
 
   return (
     <div className="w-full max-w-md overflow-hidden rounded-[28px] border border-white/70 bg-white/90 shadow-2xl shadow-slate-900/10 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/90">
@@ -96,7 +125,7 @@ export function SignupForm({ logoUrl, appName }: SignupFormProps) {
         )}
         {state.success && (
           <p className="rounded-2xl bg-teal-50 px-3 py-2 text-sm text-teal-700">
-            Account created. Redirecting to sign in...
+            Account created. Redirecting...
           </p>
         )}
 
