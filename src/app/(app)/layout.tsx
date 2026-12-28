@@ -17,7 +17,7 @@ export default async function AppLayout({
 
   return (
     <div className="flex min-h-screen">
-      <div className="sticky top-0 hidden h-screen md:block">
+      <div className="sticky top-0 hidden h-screen w-[272px] shrink-0 md:block">
         <Sidebar
           permissions={session.user.permissions}
           userName={session.user.name ?? "User"}
@@ -28,6 +28,7 @@ export default async function AppLayout({
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader
+          permissions={session.user.permissions}
           logoUrl={settings.logoUrl}
           appName={settings.appName}
           userName={session.user.name ?? "User"}

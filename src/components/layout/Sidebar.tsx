@@ -29,6 +29,7 @@ type SidebarProps = {
   roleName: string;
   logoUrl?: string | null;
   appName: string;
+  onNavigate?: () => void;
 };
 
 export function Sidebar({
@@ -37,6 +38,7 @@ export function Sidebar({
   roleName,
   logoUrl,
   appName,
+  onNavigate,
 }: SidebarProps) {
   const pathname = usePathname();
 
@@ -45,7 +47,7 @@ export function Sidebar({
   );
 
   return (
-    <aside className="app-sidebar relative flex h-full w-[272px] flex-col overflow-hidden border-r border-white/5 text-slate-100">
+    <aside className="app-sidebar relative flex h-full w-full flex-col overflow-hidden border-r border-white/5 text-slate-100">
       <div className="app-sidebar-glow pointer-events-none absolute inset-0" />
       <div className="relative border-b border-white/10 px-5 py-6">
         <BrandLogo
@@ -56,7 +58,7 @@ export function Sidebar({
         />
       </div>
 
-      <nav className="relative flex-1 space-y-1.5 px-3 py-5">
+      <nav className="relative min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-5">
         {visibleItems.map((item) => {
           const active =
             item.href === "/inventories"
@@ -70,6 +72,7 @@ export function Sidebar({
             <Link
               key={item.href}
               href={item.href}
+              onClick={onNavigate}
               className={`group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition ${
                 active
                   ? "sidebar-link-active shadow-inner"

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { MobileMenu } from "@/components/layout/MobileMenu";
 import { ProfileMenu } from "@/components/layout/ProfileMenu";
 
 type AppHeaderProps = {
+  permissions: string[];
   logoUrl?: string | null;
   appName: string;
   userName: string;
@@ -30,6 +32,7 @@ function headerTitle(pathname: string) {
 }
 
 export function AppHeader({
+  permissions,
   logoUrl,
   appName,
   userName,
@@ -42,8 +45,15 @@ export function AppHeader({
   return (
     <header className="sticky top-0 z-40 border-b border-white/60 bg-white/75 px-4 py-3.5 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/80 md:px-8">
       <div className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <Link href="/dashboard" className="md:hidden">
+        <div className="flex min-w-0 items-center gap-3 md:gap-4">
+          <MobileMenu
+            permissions={permissions}
+            userName={userName}
+            roleName={roleName}
+            logoUrl={logoUrl}
+            appName={appName}
+          />
+          <Link href="/dashboard" className="shrink-0 md:hidden">
             <BrandLogo
               logoUrl={logoUrl}
               appName={appName}
