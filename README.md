@@ -33,10 +33,8 @@ Open [http://localhost:3001](http://localhost:3001).
 
 ## How login and users work
 
-- A role named **Admin** always has every permission. Other roles get permissions from
-  `RolePermissions` → `Permissions."Key"`.
+- A role named **Admin** always has every permission.
 - Adding a user in the app (or self sign-up) creates the Supabase Auth login and the `User` row.
-  If no role is chosen, `RoleID` is left to the database default.
 
 ## Scripts
 
