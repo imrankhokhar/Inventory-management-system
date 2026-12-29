@@ -15,7 +15,7 @@ export default async function ProfilePage({
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
-        eyebrow="Account"
+        icon="profile"
         title="Your profile"
         description="Update your display name, password, and appearance."
       />
@@ -25,11 +25,11 @@ export default async function ProfilePage({
         roleName={session.user.roleName}
         initialTab={tab}
       />
-      <section className="surface-card rounded-3xl p-6">
-        <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+      <section className="surface-card p-6">
+        <h2 className="font-display text-lg font-semibold text-slate-900">
           Theme
         </h2>
-        <p className="mt-1 mb-5 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-1 mb-5 text-sm text-slate-500">
           Choose System, Light, or Dark for this browser.
         </p>
         <ThemePicker />

@@ -44,14 +44,14 @@ export function ProfilePanel({
   }, [profileState.success, router]);
 
   return (
-    <div className="surface-card overflow-hidden rounded-3xl">
+    <div className="surface-card overflow-hidden">
       <div className="flex border-b border-slate-100">
         <button
           type="button"
           onClick={() => setTab("profile")}
           className={`flex-1 px-4 py-3.5 text-sm font-medium transition ${
             tab === "profile"
-              ? "border-b-2 border-teal-600 text-teal-700"
+              ? "border-b-4 border-teal-600 text-teal-700"
               : "text-slate-500 hover:text-slate-800"
           }`}
         >
@@ -62,7 +62,7 @@ export function ProfilePanel({
           onClick={() => setTab("password")}
           className={`flex-1 px-4 py-3.5 text-sm font-medium transition ${
             tab === "password"
-              ? "border-b-2 border-teal-600 text-teal-700"
+              ? "border-b-4 border-teal-600 text-teal-700"
               : "text-slate-500 hover:text-slate-800"
           }`}
         >
@@ -74,7 +74,7 @@ export function ProfilePanel({
         {tab === "profile" ? (
           <form action={profileAction} className="space-y-5">
             <div className="flex items-center gap-4 rounded-2xl bg-slate-50 px-4 py-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-cyan-600 text-lg font-semibold text-white">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[image:var(--button)] text-lg font-semibold text-[var(--button-ink)]">
                 {name
                   .split(" ")
                   .map((p) => p[0])
@@ -95,7 +95,7 @@ export function ProfilePanel({
                 name="name"
                 defaultValue={name}
                 required
-                className="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm outline-none ring-teal-500/30 focus:ring-2"
+                className="field"
               />
             </div>
             <div>
@@ -105,23 +105,23 @@ export function ProfilePanel({
               <input
                 value={email}
                 disabled
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-500"
+                className="field"
               />
             </div>
             {profileState.error && (
-              <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="alert alert-error">
                 {profileState.error}
               </p>
             )}
             {profileState.success && (
-              <p className="rounded-xl bg-teal-50 px-3 py-2 text-sm text-teal-700">
+              <p className="alert alert-ok">
                 {profileState.message}
               </p>
             )}
             <button
               type="submit"
               disabled={profilePending}
-              className="rounded-2xl bg-teal-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-60"
+              className="btn btn-primary"
             >
               {profilePending ? "Saving..." : "Save profile"}
             </button>
@@ -135,7 +135,7 @@ export function ProfilePanel({
               <PasswordInput
                 name="currentPassword"
                 required
-                className="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm outline-none ring-teal-500/30 focus:ring-2"
+                className="field"
               />
             </div>
             <div>
@@ -146,7 +146,7 @@ export function ProfilePanel({
                 name="newPassword"
                 required
                 isNew
-                className="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm outline-none ring-teal-500/30 focus:ring-2"
+                className="field"
               />
             </div>
             <div>
@@ -157,23 +157,23 @@ export function ProfilePanel({
                 name="confirmPassword"
                 required
                 matches="newPassword"
-                className="w-full rounded-2xl border border-slate-200 px-4 py-2.5 text-sm outline-none ring-teal-500/30 focus:ring-2"
+                className="field"
               />
             </div>
             {passwordState.error && (
-              <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="alert alert-error">
                 {passwordState.error}
               </p>
             )}
             {passwordState.success && (
-              <p className="rounded-xl bg-teal-50 px-3 py-2 text-sm text-teal-700">
+              <p className="alert alert-ok">
                 {passwordState.message}
               </p>
             )}
             <button
               type="submit"
               disabled={passwordPending}
-              className="rounded-2xl bg-teal-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-60"
+              className="btn btn-primary"
             >
               {passwordPending ? "Updating..." : "Change password"}
             </button>

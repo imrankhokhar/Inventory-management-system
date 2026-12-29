@@ -47,7 +47,7 @@ export default async function RolesPage() {
   return (
     <>
     {syncError && (
-      <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <div className="alert alert-error mb-4">
         Couldn&apos;t add the permission list to the &quot;Permissions&quot; table: {syncError}
       </div>
     )}

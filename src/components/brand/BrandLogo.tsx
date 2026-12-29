@@ -6,8 +6,6 @@ type BrandLogoProps = {
   appName?: string;
   size?: "sm" | "md" | "lg";
   showName?: boolean;
-  inverted?: boolean;
-  layout?: "inline" | "stacked";
   className?: string;
 };
 
@@ -22,34 +20,25 @@ export function BrandLogo({
   appName = "StockDesk",
   size = "md",
   showName = true,
-  inverted = false,
-  layout = "inline",
   className = "",
 }: BrandLogoProps) {
   const s = sizes[size];
-  const stacked = layout === "stacked";
 
   const mark = (
     <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden ${
-        stacked && logoUrl
-          ? "h-36 w-full rounded-2xl bg-white p-3 ring-1 ring-black/5"
-          : `${s.box} rounded-2xl ${
-              logoUrl
-                ? "bg-white ring-1 ring-black/5"
-                : inverted
-                  ? "bg-gradient-to-br from-teal-400 to-cyan-500 text-slate-950 shadow-lg shadow-teal-500/30"
-                  : "bg-gradient-to-br from-teal-500 to-cyan-600 text-white shadow-lg shadow-teal-600/20"
-            }`
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden ${s.box} rounded-2xl ${
+        logoUrl
+          ? "bg-[#ffffff] ring-1 ring-black/5"
+          : "bg-[image:var(--button)] text-[var(--button-ink)]"
       }`}
     >
       {logoUrl ? (
         <Image
           src={logoUrl}
           alt={appName}
-          width={stacked ? 360 : s.image}
-          height={stacked ? 144 : s.image}
-          className={`h-full w-full object-contain ${stacked ? "p-1" : "p-1"}`}
+          width={s.image}
+          height={s.image}
+          className="h-full w-full object-contain p-1"
           unoptimized
         />
       ) : (
@@ -59,16 +48,12 @@ export function BrandLogo({
   );
 
   return (
-    <div
-      className={`flex ${stacked ? "flex-col items-start gap-3" : "items-center gap-3"} ${className}`}
-    >
+    <div className={`flex items-center gap-3 ${className}`}>
       {mark}
       {showName && (
         <div className="min-w-0">
           <p
-            className={`${stacked ? "leading-tight" : "truncate"} font-display font-semibold ${s.text} ${
-              inverted ? "text-white" : "text-slate-900 dark:text-slate-100"
-            }`}
+            className={`line-clamp-2 font-display font-semibold leading-tight text-slate-900 ${s.text}`}
           >
             {appName}
           </p>

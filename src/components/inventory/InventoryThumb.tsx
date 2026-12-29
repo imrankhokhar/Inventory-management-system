@@ -19,7 +19,7 @@ export function InventoryThumb({
 }: InventoryThumbProps) {
   return (
     <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200 ${sizeClass[size]}`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-slate-100 ring-1 ring-slate-200 ${sizeClass[size]}`}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element

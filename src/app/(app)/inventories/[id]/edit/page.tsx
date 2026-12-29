@@ -45,11 +45,11 @@ export default async function EditInventoryPage({ params }: Props) {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
-        eyebrow="Stock"
+        icon="inventory"
         title="Edit Inventory"
         description={`Update details for ${inventory.sku}.`}
       />
-      <div className="surface-card rounded-3xl p-6 md:p-8">
+      <div className="surface-card p-6 md:p-8">
         <InventoryForm
           categories={categories}
           departments={departments}

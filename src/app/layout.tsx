@@ -3,6 +3,7 @@ import { DM_Sans, Sora } from "next/font/google";
 import { connection } from "next/server";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { FormMessages } from "@/components/forms/FormMessages";
 import { InlineScript } from "@/components/InlineScript";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { getAppSettings } from "@/lib/settings";
@@ -45,6 +46,7 @@ export default async function RootLayout({
       <body className="min-h-full antialiased" suppressHydrationWarning>
         <ThemeProvider>
           <SessionProvider>{children}</SessionProvider>
+          <FormMessages />
         </ThemeProvider>
       </body>
     </html>

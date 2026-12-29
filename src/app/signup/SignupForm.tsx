@@ -2,9 +2,16 @@
 
 import { useActionState, useEffect } from "react";
 import Link from "next/link";
+import { Lock, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { BrandLogo } from "@/components/brand/BrandLogo";
+import {
+  AuthError,
+  AuthField,
+  AuthLayout,
+  AuthSubmit,
+  authLinkClass,
+} from "@/components/auth/AuthLayout";
 import { EmailInput } from "@/components/forms/EmailInput";
 import { PasswordInput } from "@/components/forms/PasswordInput";
 import { signupUser, type SignupFormState } from "@/app/actions/auth";
@@ -55,95 +62,75 @@ export function SignupForm({ logoUrl, appName }: SignupFormProps) {
   }, [state.redirectTo, router]);
 
   return (
-    <div className="w-full max-w-md overflow-hidden rounded-[28px] border border-white/70 bg-white/90 shadow-2xl shadow-slate-900/10 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/90">
-      <div className="brand-banner relative overflow-hidden px-8 py-10 text-white">
-        <div className="auth-glow brand-banner-glow pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full blur-3xl" />
-        <BrandLogo
-          logoUrl={logoUrl}
-          appName={appName}
-          size="lg"
-          showName={false}
-          layout="stacked"
-          className="relative mx-auto w-full"
-        />
-        <h1 className="relative mt-6 text-center font-display text-[1.55rem] font-semibold leading-none tracking-tight sm:text-[1.75rem]">
-          {appName}
-        </h1>
-        <p className="relative mx-auto mt-2 max-w-xs text-center text-sm leading-relaxed text-white/75">
-          Create your account to access the inventory workspace.
-        </p>
-      </div>
+    <AuthLayout
+      logoUrl={logoUrl}
+      appName={appName}
+      title="Welcome aboard"
+      subtitle="Create your account to get started"
+    >
+      <form action={formAction} className="mt-7 space-y-5">
+        <AuthField id="name" label="Full name" icon={UserRound}>
+          {(className) => (
+            <input
+              id="name"
+              name="name"
+              required
+              autoComplete="name"
+              className={className}
+            />
+          )}
+        </AuthField>
+        <AuthField id="email" label="Email" icon={Mail}>
+          {(className) => (
+            <EmailInput
+              id="email"
+              name="email"
+              required
+              className={className}
+            />
+          )}
+        </AuthField>
+        <AuthField id="password" label="Password" icon={Lock}>
+          {(className) => (
+            <PasswordInput
+              id="password"
+              name="password"
+              required
+              isNew
+              className={className}
+            />
+          )}
+        </AuthField>
+        <AuthField id="confirmPassword" label="Confirm password" icon={LockKeyhole}>
+          {(className) => (
+            <PasswordInput
+              id="confirmPassword"
+              name="confirmPassword"
+              required
+              matches="password"
+              className={className}
+            />
+          )}
+        </AuthField>
 
-      <form action={formAction} className="space-y-4 px-8 py-8">
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">
-            Full name
-          </label>
-          <input
-            name="name"
-            required
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm outline-none ring-teal-500/30 transition focus:bg-white focus:ring-2"
-          />
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">
-            Email
-          </label>
-          <EmailInput
-            name="email"
-            required
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm outline-none ring-teal-500/30 transition focus:bg-white focus:ring-2"
-          />
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">
-            Password
-          </label>
-          <PasswordInput
-            name="password"
-            required
-            isNew
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm outline-none ring-teal-500/30 transition focus:bg-white focus:ring-2"
-          />
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">
-            Confirm password
-          </label>
-          <PasswordInput
-            name="confirmPassword"
-            required
-            matches="password"
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm outline-none ring-teal-500/30 transition focus:bg-white focus:ring-2"
-          />
-        </div>
-
-        {state.error && (
-          <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">
-            {state.error}
-          </p>
-        )}
+        {state.error && <AuthError>{state.error}</AuthError>}
         {state.success && (
-          <p className="rounded-2xl bg-teal-50 px-3 py-2 text-sm text-teal-700">
-            Account created. Redirecting...
+          <p role="status" className="text-center text-sm font-semibold text-[var(--ok)]">
+            Account created. Signing you in...
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full rounded-2xl bg-gradient-to-r from-teal-600 to-cyan-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-teal-600/25 transition hover:from-teal-500 hover:to-cyan-500 disabled:opacity-60"
-        >
+        <AuthSubmit pending={pending}>
           {pending ? "Creating account..." : "Create account"}
-        </button>
-
-        <p className="text-center text-sm text-slate-500">
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium text-teal-700 hover:text-teal-800">
-            Sign in
-          </Link>
-        </p>
+        </AuthSubmit>
       </form>
-    </div>
+
+      <p className="mt-6 text-center text-sm text-[var(--muted)]">
+        Already have an account?{" "}
+        <Link href="/login" className={authLinkClass}>
+          Sign in
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

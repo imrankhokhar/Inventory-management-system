@@ -47,31 +47,31 @@ export function ThemePicker() {
               className={`rounded-3xl border p-5 text-left transition ${
                 selected
                   ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]/20"
-                  : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600 dark:hover:bg-slate-800"
+                  : "border-slate-200 bg-white hover:bg-slate-50"
               }`}
             >
               <span
                 className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
                   selected
-                    ? "bg-[var(--accent)] text-white"
-                    : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                    ? "bg-[image:var(--button)] text-[var(--button-ink)]"
+                    : "bg-slate-100 text-slate-600"
                 }`}
               >
                 <Icon className="h-5 w-5" />
               </span>
-              <p className="mt-4 font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+              <p className="mt-4 font-display text-lg font-semibold text-slate-900">
                 {option.label}
               </p>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-sm text-slate-500">
                 {option.description}
               </p>
             </button>
           );
         })}
       </div>
-      <p className="text-sm text-slate-500 dark:text-slate-400">
+      <p className="text-sm text-slate-500">
         Current appearance:{" "}
-        <span className="font-medium text-slate-800 dark:text-slate-200">
+        <span className="font-medium text-slate-800">
           {resolved === "dark" ? "Dark" : "Light"}
         </span>
         {preference === "system" ? " (following system)" : ""}

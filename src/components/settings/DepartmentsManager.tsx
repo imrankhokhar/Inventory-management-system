@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { askConfirm } from "@/components/layout/ConfirmDialog";
 import { DepartmentForm } from "@/components/departments/DepartmentForm";
 
 type DepartmentRow = {
@@ -41,7 +42,7 @@ export function DepartmentsManager({
               setEditing(null);
               setMode("create");
             }}
-            className="inline-flex items-center gap-2 rounded-2xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-teal-600/20 hover:bg-teal-700"
+            className="btn btn-primary"
           >
             <Plus className="h-4 w-4" />
             Add Department
@@ -50,13 +51,13 @@ export function DepartmentsManager({
       </div>
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="alert alert-error">
           {error}
         </p>
       )}
 
       {mode !== "list" && canManage && (
-        <div className="surface-card rounded-3xl p-6">
+        <div className="surface-card p-6">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="font-display text-base font-semibold text-slate-900">
               {mode === "create" ? "Add Department" : "Edit Department"}
@@ -64,7 +65,8 @@ export function DepartmentsManager({
             <button
               type="button"
               onClick={() => setMode("list")}
-              className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+              className="icon-btn"
+              aria-label="Close form"
             >
               <X className="h-4 w-4" />
             </button>
@@ -87,9 +89,9 @@ export function DepartmentsManager({
         </div>
       )}
 
-      <div className="surface-card overflow-hidden rounded-3xl">
+      <div className="surface-card overflow-x-auto">
         <table className="min-w-full text-left text-sm">
-          <thead className="bg-slate-50/80 text-slate-500">
+          <thead className="table-head">
             <tr>
               <th className="px-5 py-3.5 font-medium">Name</th>
               <th className="px-5 py-3.5 font-medium">Description</th>
@@ -128,7 +130,8 @@ export function DepartmentsManager({
                             setEditing(department);
                             setMode("edit");
                           }}
-                          className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-white"
+                          className="icon-btn"
+                          aria-label={`Edit ${department.name}`}
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -136,9 +139,12 @@ export function DepartmentsManager({
                           type="button"
                           onClick={async () => {
                             setError("");
-                            if (!confirm(`Delete department "${department.name}"?`)) {
-                              return;
-                            }
+                            const confirmed = await askConfirm({
+                              title: `Delete "${department.name}"?`,
+                              message: "This cannot be undone.",
+                              confirmLabel: "Delete",
+                            });
+                            if (!confirmed) return;
                             try {
                               await deleteDepartmentAction(department.id);
                               router.refresh();
@@ -150,7 +156,8 @@ export function DepartmentsManager({
                               );
                             }
                           }}
-                          className="rounded-xl border border-red-100 p-2 text-red-600 hover:bg-red-50"
+                          className="icon-btn icon-btn-danger"
+                          aria-label={`Delete ${department.name}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { askConfirm } from "@/components/layout/ConfirmDialog";
 import { CategoryForm } from "@/components/categories/CategoryForm";
 
 type CategoryRow = {
@@ -40,7 +41,7 @@ export function CategoriesManager({
               setEditing(null);
               setMode("create");
             }}
-            className="inline-flex items-center gap-2 rounded-2xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-teal-600/20 hover:bg-teal-700"
+            className="btn btn-primary"
           >
             <Plus className="h-4 w-4" />
             Add Category
@@ -49,7 +50,7 @@ export function CategoriesManager({
       </div>
 
       {mode !== "list" && canManage && (
-        <div className="surface-card rounded-3xl p-6">
+        <div className="surface-card p-6">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="font-display text-base font-semibold text-slate-900">
               {mode === "create" ? "Add Category" : "Edit Category"}
@@ -57,7 +58,8 @@ export function CategoriesManager({
             <button
               type="button"
               onClick={() => setMode("list")}
-              className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+              className="icon-btn"
+              aria-label="Close form"
             >
               <X className="h-4 w-4" />
             </button>
@@ -80,9 +82,9 @@ export function CategoriesManager({
         </div>
       )}
 
-      <div className="surface-card overflow-hidden rounded-3xl">
+      <div className="surface-card overflow-x-auto">
         <table className="min-w-full text-left text-sm">
-          <thead className="bg-slate-50/80 text-slate-500">
+          <thead className="table-head">
             <tr>
               <th className="px-5 py-3.5 font-medium">Name</th>
               <th className="px-5 py-3.5 font-medium">Description</th>
@@ -121,23 +123,25 @@ export function CategoriesManager({
                             setEditing(category);
                             setMode("edit");
                           }}
-                          className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-white"
+                          className="icon-btn"
+                          aria-label={`Edit ${category.name}`}
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={async () => {
-                            if (
-                              confirm(
-                                `Delete category "${category.name}"? Items will keep their data without this category.`
-                              )
-                            ) {
-                              await deleteCategoryAction(category.id);
-                              router.refresh();
-                            }
+                            const confirmed = await askConfirm({
+                              title: `Delete "${category.name}"?`,
+                              message: "Its items stay, but without a category. This cannot be undone.",
+                              confirmLabel: "Delete",
+                            });
+                            if (!confirmed) return;
+                            await deleteCategoryAction(category.id);
+                            router.refresh();
                           }}
-                          className="rounded-xl border border-red-100 p-2 text-red-600 hover:bg-red-50"
+                          className="icon-btn icon-btn-danger"
+                          aria-label={`Delete ${category.name}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

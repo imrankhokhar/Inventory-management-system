@@ -43,7 +43,7 @@ export function AppHeader({
   const title = headerTitle(pathname);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/60 bg-white/75 px-4 py-3.5 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/80 md:px-8">
+    <header className="sticky top-0 z-40 bg-[color-mix(in_srgb,var(--panel)_72%,transparent)] px-4 py-3 backdrop-blur-xl md:top-4 md:mx-8 md:mt-4 md:rounded-[26px] md:px-5">
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3 md:gap-4">
           <MobileMenu
@@ -62,10 +62,10 @@ export function AppHeader({
             />
           </Link>
           <div className="min-w-0">
-            <p className="app-header-name text-[11px] font-semibold uppercase tracking-[0.18em]">
+            <p className="truncate text-xs font-semibold text-[var(--accent-text)]">
               {appName}
             </p>
-            <p className="truncate font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+            <p className="truncate font-display text-lg font-semibold text-slate-900">
               {title}
             </p>
           </div>

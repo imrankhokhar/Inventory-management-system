@@ -83,28 +83,28 @@ export default async function DashboardPage() {
       value: inventoryCount,
       icon: Package,
       href: "/inventories",
-      tone: "from-teal-500/15 to-cyan-500/5",
+      tone: "tone-pink",
     },
     {
       label: "Users",
       value: userCount,
       icon: Users,
       href: "/users",
-      tone: "from-sky-500/15 to-blue-500/5",
+      tone: "tone-blue",
     },
     {
       label: "Categories",
       value: categoryCount,
       icon: Tags,
       href: "/settings/categories",
-      tone: "from-emerald-500/15 to-teal-500/5",
+      tone: "tone-green",
     },
     {
       label: "Low Stock (≤5)",
       value: lowStock,
       icon: AlertTriangle,
       href: "/inventories",
-      tone: "from-amber-500/15 to-orange-500/5",
+      tone: "tone-peach",
     },
     ...(canApprove
       ? [
@@ -113,7 +113,7 @@ export default async function DashboardPage() {
             value: pendingApprovals,
             icon: ClipboardCheck,
             href: "/inventories/approvals",
-            tone: "from-amber-500/15 to-orange-500/5",
+            tone: "tone-violet",
           },
         ]
       : []),
@@ -122,13 +122,13 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Overview"
+        icon="dashboard"
         title="Dashboard"
         description="A clear snapshot of inventory health, people, and recent stock activity."
         actions={
           <Link
             href="/inventories/new"
-            className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white ring-1 ring-white/20 transition hover:bg-white/15"
+            className="btn btn-primary"
           >
             Add inventory
             <ArrowUpRight className="h-4 w-4" />
@@ -143,18 +143,15 @@ export default async function DashboardPage() {
             <Link
               key={stat.label}
               href={stat.href}
-              className="surface-card group relative overflow-hidden rounded-3xl p-5 transition hover:-translate-y-0.5 hover:shadow-lg"
+              className={`surface-card tone-card p-5 transition hover:-translate-y-0.5 ${stat.tone}`}
             >
-              <div
-                className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${stat.tone} opacity-80`}
-              />
-              <div className="relative flex items-center justify-between">
-                <p className="text-sm text-slate-600">{stat.label}</p>
-                <span className="rounded-xl bg-white/80 p-2 text-teal-700 shadow-sm">
-                  <Icon className="h-4 w-4" />
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium text-slate-900">{stat.label}</p>
+                <span className="tone-icon h-11 w-11 rounded-[16px]">
+                  <Icon className="h-5 w-5" />
                 </span>
               </div>
-              <p className="relative mt-4 font-display text-3xl font-semibold text-slate-900">
+              <p className="mt-3 font-display text-4xl font-semibold text-slate-900">
                 {stat.value}
               </p>
             </Link>
@@ -162,7 +159,7 @@ export default async function DashboardPage() {
         })}
       </div>
 
-      <section className="surface-card overflow-hidden rounded-3xl">
+      <section className="surface-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <h2 className="font-display text-base font-semibold text-slate-900">
             Recent Inventories
@@ -176,7 +173,7 @@ export default async function DashboardPage() {
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50/80 text-slate-500">
+            <thead className="table-head">
               <tr>
                 <th className="px-5 py-3.5 font-medium">SKU</th>
                 <th className="px-5 py-3.5 font-medium">Name</th>
@@ -206,7 +203,7 @@ export default async function DashboardPage() {
                     key={item.id}
                     className="border-t border-slate-100/80 transition hover:bg-slate-50/60"
                   >
-                    <td className="px-5 py-3.5 font-mono text-xs text-teal-700">
+                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-teal-700">
                       {item.sku}
                     </td>
                     <td className="px-5 py-3.5">

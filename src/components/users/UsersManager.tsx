@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { UserForm } from "@/components/users/UserForm";
+import { askConfirm } from "@/components/layout/ConfirmDialog";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { statusBadgeClass } from "@/lib/inventory-meta";
 
 type UserRow = {
   id: string;
@@ -46,7 +48,7 @@ export function UsersManager({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Access"
+        icon="users"
         title="Users"
         description="Manage user accounts and assign roles across the system."
         actions={
@@ -57,7 +59,7 @@ export function UsersManager({
                 setEditing(null);
                 setMode("create");
               }}
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-lg shadow-black/10 hover:bg-slate-100"
+              className="btn btn-primary"
             >
               <Plus className="h-4 w-4" />
               Add User
@@ -67,11 +69,11 @@ export function UsersManager({
       />
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <p className="alert alert-error">{error}</p>
       )}
 
       {mode !== "list" && (
-        <div className="surface-card rounded-3xl p-6">
+        <div className="surface-card p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-900">
               {mode === "create" ? "Add User" : "Edit User"}
@@ -79,7 +81,8 @@ export function UsersManager({
             <button
               type="button"
               onClick={() => setMode("list")}
-              className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+              className="icon-btn"
+              aria-label="Close form"
             >
               <X className="h-4 w-4" />
             </button>
@@ -107,10 +110,10 @@ export function UsersManager({
         </div>
       )}
 
-      <div className="surface-card overflow-hidden rounded-3xl">
+      <div className="surface-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50/80 text-slate-500">
+            <thead className="table-head">
               <tr>
                 <th className="px-5 py-3.5 font-medium">Name</th>
                 <th className="px-5 py-3.5 font-medium">Email</th>
@@ -133,7 +136,7 @@ export function UsersManager({
                     <span
                       className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
                         user.active
-                          ? "bg-teal-50 text-teal-700"
+                          ? statusBadgeClass("Active")
                           : "bg-slate-100 text-slate-500"
                       }`}
                     >
@@ -150,7 +153,8 @@ export function UsersManager({
                               setEditing(user);
                               setMode("edit");
                             }}
-                            className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
+                            className="icon-btn"
+                            aria-label={`Edit ${user.name}`}
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
@@ -160,17 +164,18 @@ export function UsersManager({
                             type="button"
                             onClick={async () => {
                               setError("");
-                              if (
-                                confirm(
-                                  `Delete user ${user.name}? This cannot be undone.`
-                                )
-                              ) {
-                                const result = await deleteUserAction(user.id);
-                                if (result.error) setError(result.error);
-                                router.refresh();
-                              }
+                              const confirmed = await askConfirm({
+                                title: `Delete ${user.name}?`,
+                                message: "Their account will be deleted. This cannot be undone.",
+                                confirmLabel: "Delete",
+                              });
+                              if (!confirmed) return;
+                              const result = await deleteUserAction(user.id);
+                              if (result.error) setError(result.error);
+                              router.refresh();
                             }}
-                            className="rounded-lg border border-red-100 p-2 text-red-600 hover:bg-red-50"
+                            className="icon-btn icon-btn-danger"
+                            aria-label={`Delete ${user.name}`}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

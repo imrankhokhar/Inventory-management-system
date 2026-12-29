@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
+import { askConfirm } from "@/components/layout/ConfirmDialog";
 import { deleteInventory } from "@/app/actions/inventory";
 
 type DeleteInventoryButtonProps = {
@@ -15,20 +16,22 @@ export function DeleteInventoryButton({ id, name, sku }: DeleteInventoryButtonPr
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  function handleDelete() {
-    if (
-      !confirm(
-        `Delete "${name}" (${sku})? Its photo and change requests will be deleted too. This cannot be undone.`
-      )
-    ) {
-      return;
-    }
+  async function handleDelete() {
+    const confirmed = await askConfirm({
+      title: `Delete "${name}"?`,
+      message: `${sku}, its photo and its change requests will be deleted. This cannot be undone.`,
+      confirmLabel: "Delete",
+    });
+    if (!confirmed) return;
 
     startTransition(async () => {
       try {
         await deleteInventory(id);
       } catch {
-        alert(`Could not delete "${name}". Please try again.`);
+        await askConfirm({
+          title: "Not deleted",
+          message: `Could not delete "${name}". Please try again.`,
+        });
       }
       router.refresh();
     });
@@ -39,8 +42,9 @@ export function DeleteInventoryButton({ id, name, sku }: DeleteInventoryButtonPr
       type="button"
       onClick={handleDelete}
       disabled={pending}
-      className="rounded-xl border border-red-100 p-2 text-red-600 hover:bg-red-50 disabled:opacity-60"
+      className="icon-btn icon-btn-danger"
       title="Delete"
+      aria-label={`Delete ${name}`}
     >
       <Trash2 className="h-4 w-4" />
     </button>

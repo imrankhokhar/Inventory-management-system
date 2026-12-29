@@ -1,4 +1,4 @@
-export const DEFAULT_SCHEME_ID = "harbor-teal";
+export const DEFAULT_SCHEME_ID = "bright-pastel";
 
 export type ColorScheme = {
   id: string;
@@ -8,6 +8,12 @@ export type ColorScheme = {
 };
 
 export const COLOR_SCHEMES: ColorScheme[] = [
+  {
+    id: "bright-pastel",
+    name: "Bright Pastel",
+    description: "Peach, pink and sky blue for a cheerful workspace.",
+    swatches: ["#ffb48a", "#f58fc9", "#93b9ff"],
+  },
   {
     id: "harbor-teal",
     name: "Harbor Teal",

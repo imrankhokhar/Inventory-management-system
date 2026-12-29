@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { RoleForm } from "@/components/roles/RoleForm";
+import { askConfirm } from "@/components/layout/ConfirmDialog";
 import { PageHeader } from "@/components/layout/PageHeader";
 
 type Permission = {
@@ -29,6 +30,8 @@ type RolesManagerProps = {
   deleteRoleAction: (id: string) => Promise<void>;
 };
 
+const CARD_TONES = ["tone-pink", "tone-blue", "tone-peach", "tone-violet", "tone-green"];
+
 export function RolesManager({
   roles,
   permissions,
@@ -43,7 +46,7 @@ export function RolesManager({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Security"
+        icon="roles"
         title="Roles & Permissions"
         description="Define roles and control what each role can access."
         actions={
@@ -54,7 +57,7 @@ export function RolesManager({
                 setEditing(null);
                 setMode("create");
               }}
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-lg shadow-black/10 hover:bg-slate-100"
+              className="btn btn-primary"
             >
               <Plus className="h-4 w-4" />
               Add Role
@@ -64,13 +67,13 @@ export function RolesManager({
       />
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="alert alert-error">
           {error}
         </p>
       )}
 
       {mode !== "list" && canManage && (
-        <div className="surface-card rounded-3xl p-6">
+        <div className="surface-card p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-900">
               {mode === "create" ? "Add Role" : "Edit Role"}
@@ -78,7 +81,8 @@ export function RolesManager({
             <button
               type="button"
               onClick={() => setMode("list")}
-              className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+              className="icon-btn"
+              aria-label="Close form"
             >
               <X className="h-4 w-4" />
             </button>
@@ -104,20 +108,20 @@ export function RolesManager({
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {roles.map((role) => (
+        {roles.map((role, index) => (
           <div
             key={role.id}
-            className="surface-card rounded-3xl p-5 transition hover:-translate-y-0.5 hover:shadow-lg"
+            className={`surface-card tone-card p-6 ${CARD_TONES[index % CARD_TONES.length]}`}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-semibold text-slate-900">
                   {role.name}
                 </h3>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-slate-600">
                   {role.description || "No description"}
                 </p>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-slate-600">
                   {role.userCount} user{role.userCount === 1 ? "" : "s"} ·{" "}
                   {role.permissionIds.length} permission
                   {role.permissionIds.length === 1 ? "" : "s"}
@@ -131,7 +135,8 @@ export function RolesManager({
                       setEditing(role);
                       setMode("edit");
                     }}
-                    className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
+                    className="icon-btn"
+                    aria-label={`Edit ${role.name}`}
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
@@ -139,7 +144,12 @@ export function RolesManager({
                     type="button"
                     onClick={async () => {
                       setError("");
-                      if (!confirm(`Delete role ${role.name}?`)) return;
+                      const confirmed = await askConfirm({
+                        title: `Delete the ${role.name} role?`,
+                        message: "This cannot be undone.",
+                        confirmLabel: "Delete",
+                      });
+                      if (!confirmed) return;
                       try {
                         await deleteRoleAction(role.id);
                         router.refresh();
@@ -151,7 +161,8 @@ export function RolesManager({
                         );
                       }
                     }}
-                    className="rounded-lg border border-red-100 p-2 text-red-600 hover:bg-red-50"
+                    className="icon-btn icon-btn-danger"
+                    aria-label={`Delete ${role.name}`}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -162,13 +173,13 @@ export function RolesManager({
               {role.permissionNames.slice(0, 8).map((name) => (
                 <span
                   key={name}
-                  className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600"
+                  className="rounded-full bg-[var(--panel)] px-3 py-1 text-xs text-slate-900"
                 >
                   {name}
                 </span>
               ))}
               {role.permissionNames.length > 8 && (
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
+                <span className="rounded-full bg-[var(--panel)] px-3 py-1 text-xs text-slate-900">
                   +{role.permissionNames.length - 8} more
                 </span>
               )}

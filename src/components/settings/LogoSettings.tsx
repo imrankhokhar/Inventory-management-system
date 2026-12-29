@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Trash2, Upload } from "lucide-react";
+import { askConfirm } from "@/components/layout/ConfirmDialog";
 import {
   removeLogo,
   updateBranding,
@@ -42,7 +43,7 @@ export function LogoSettings({ appName, logoUrl, canManage }: LogoSettingsProps)
 
   if (!canManage) {
     return (
-      <section className="surface-card rounded-3xl p-6">
+      <section className="surface-card p-6">
         <h2 className="font-display text-lg font-semibold text-slate-900">
           Branding
         </h2>
@@ -76,12 +77,9 @@ export function LogoSettings({ appName, logoUrl, canManage }: LogoSettingsProps)
   }
 
   return (
-    <section className="surface-card rounded-3xl p-6 md:p-7">
+    <section className="surface-card p-6 md:p-7">
       <div className="mb-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-teal-700">
-          Branding
-        </p>
-        <h2 className="mt-1 font-display text-xl font-semibold text-slate-900">
+        <h2 className="font-display text-xl font-semibold text-slate-900">
           Logo & app identity
         </h2>
         <p className="mt-1 text-sm text-slate-500">
@@ -90,8 +88,8 @@ export function LogoSettings({ appName, logoUrl, canManage }: LogoSettingsProps)
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-gradient-to-b from-slate-50 to-white p-6">
-          <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-3xl bg-white shadow-lg shadow-slate-200/70 ring-1 ring-slate-100">
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-6">
+          <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-3xl bg-white ring-1 ring-slate-100">
             {preview || logoUrl ? (
               <Image
                 src={preview || logoUrl!}
@@ -112,20 +110,21 @@ export function LogoSettings({ appName, logoUrl, canManage }: LogoSettingsProps)
 
         <div className="space-y-6">
           <form action={brandAction} className="space-y-3">
-            <label className="block text-sm font-medium text-slate-700">
+            <label htmlFor="appName" className="block text-sm font-medium text-slate-700">
               Application name
             </label>
             <div className="flex flex-wrap gap-3">
               <input
+                id="appName"
                 name="appName"
                 defaultValue={appName}
                 required
-                className="min-w-[220px] flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none ring-teal-500/30 focus:ring-2"
+                className="field min-w-[220px] flex-1"
               />
               <button
                 type="submit"
                 disabled={brandPending}
-                className="rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
+                className="btn btn-primary"
               >
                 {brandPending ? "Saving..." : "Save name"}
               </button>
@@ -156,13 +155,13 @@ export function LogoSettings({ appName, logoUrl, canManage }: LogoSettingsProps)
                 }
                 setPreview(URL.createObjectURL(file));
               }}
-              className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-xl file:border-0 file:bg-teal-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-teal-800 hover:file:bg-teal-100"
+              className="file-field"
             />
             <div className="flex flex-wrap gap-3">
               <button
                 type="submit"
                 disabled={logoPending}
-                className="inline-flex items-center gap-2 rounded-2xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-teal-700 disabled:opacity-60"
+                className="btn btn-primary"
               >
                 <Upload className="h-4 w-4" />
                 {logoPending ? "Uploading..." : "Upload logo"}
@@ -171,11 +170,16 @@ export function LogoSettings({ appName, logoUrl, canManage }: LogoSettingsProps)
                 <button
                   type="button"
                   onClick={async () => {
-                    if (!confirm("Remove the logo? This cannot be undone.")) return;
+                    const confirmed = await askConfirm({
+                      title: "Remove the logo?",
+                      message: "This cannot be undone.",
+                      confirmLabel: "Remove",
+                    });
+                    if (!confirmed) return;
                     await removeLogo();
                     router.refresh();
                   }}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-red-100 px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                  className="btn btn-danger"
                 >
                   <Trash2 className="h-4 w-4" />
                   Remove

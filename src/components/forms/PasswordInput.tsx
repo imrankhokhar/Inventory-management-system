@@ -1,8 +1,9 @@
 "use client";
 
 import { InputHTMLAttributes, useEffect, useRef, useState } from "react";
-import { Check, Circle, Eye, EyeOff } from "lucide-react";
-import { PASSWORD_RULES, newPasswordError } from "@/lib/validation";
+import { Eye, EyeOff } from "lucide-react";
+import { PasswordRules } from "@/components/forms/PasswordRules";
+import { newPasswordError } from "@/lib/validation";
 
 type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
   /** For choosing a new password: enforces the password rules and lists them. */
@@ -65,36 +66,14 @@ export function PasswordInput({
         <button
           type="button"
           onClick={() => setVisible((value) => !value)}
-          className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 transition hover:text-slate-700 dark:hover:text-slate-200"
+          className="absolute inset-y-0 right-0 flex items-center px-3.5 text-[var(--muted)] transition hover:text-[var(--ink)]"
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
         >
           {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
       </div>
-      {isNew && (
-        <ul className="mt-2 grid gap-1 text-xs sm:grid-cols-2">
-          {PASSWORD_RULES.map((rule) => {
-            const met = rule.test(typed);
-            const Icon = met ? Check : Circle;
-            return (
-              <li
-                key={rule.label}
-                data-met={met}
-                className={`flex items-center gap-1.5 ${
-                  met
-                    ? "text-teal-700 dark:text-teal-300"
-                    : "text-slate-500 dark:text-slate-400"
-                }`}
-              >
-                <Icon className="h-3 w-3 shrink-0" aria-hidden />
-                {rule.label}
-                {met && <span className="sr-only"> (done)</span>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {isNew && <PasswordRules password={typed} />}
     </div>
   );
 }

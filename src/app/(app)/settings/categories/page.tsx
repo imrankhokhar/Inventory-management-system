@@ -16,13 +16,13 @@ export default async function CategoriesSettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Settings"
+        icon="categories"
         title="Categories"
         description="Create and manage categories used by inventory items."
         actions={
           <Link
             href="/settings"
-            className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white ring-1 ring-white/20 transition hover:bg-white/15"
+            className="btn btn-soft"
           >
             Back to settings
           </Link>

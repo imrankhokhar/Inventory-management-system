@@ -105,15 +105,15 @@ export default async function InventoryApprovalsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Approvals"
+        icon="approvals"
         title="Inventory Change Approvals"
         description="Status and condition changes stay pending until an admin approves them."
       />
 
-      <div className="surface-card overflow-hidden rounded-3xl">
+      <div className="surface-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50/80 text-slate-500">
+            <thead className="table-head">
               <tr>
                 <th className="px-5 py-3.5 font-medium">Item</th>
                 <th className="px-5 py-3.5 font-medium">Requested by</th>
@@ -175,13 +175,13 @@ export default async function InventoryApprovalsPage() {
                     <td className="px-5 py-4">
                       <div className="flex flex-col gap-1.5">
                         <span
-                          className={`inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(request.currentStatus)}`}
+                          className={`inline-flex w-fit whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(request.currentStatus)}`}
                         >
                           {request.currentStatus}
                         </span>
                         <span className="text-xs text-slate-400">to</span>
                         <span
-                          className={`inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(request.requestedStatus)}`}
+                          className={`inline-flex w-fit whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(request.requestedStatus)}`}
                         >
                           {request.requestedStatus}
                         </span>
@@ -190,13 +190,13 @@ export default async function InventoryApprovalsPage() {
                     <td className="px-5 py-4">
                       <div className="flex flex-col gap-1.5">
                         <span
-                          className={`inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-medium ${conditionBadgeClass(request.currentCondition)}`}
+                          className={`inline-flex w-fit whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${conditionBadgeClass(request.currentCondition)}`}
                         >
                           {request.currentCondition}
                         </span>
                         <span className="text-xs text-slate-400">to</span>
                         <span
-                          className={`inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-medium ${conditionBadgeClass(request.requestedCondition)}`}
+                          className={`inline-flex w-fit whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${conditionBadgeClass(request.requestedCondition)}`}
                         >
                           {request.requestedCondition}
                         </span>
@@ -212,7 +212,7 @@ export default async function InventoryApprovalsPage() {
                         >
                           <button
                             type="submit"
-                            className="rounded-xl bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                            className="btn btn-primary btn-sm"
                           >
                             Approve
                           </button>
@@ -222,7 +222,7 @@ export default async function InventoryApprovalsPage() {
                         >
                           <button
                             type="submit"
-                            className="rounded-xl border border-red-100 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
+                            className="btn btn-danger btn-sm"
                           >
                             Reject
                           </button>

@@ -46,7 +46,7 @@ export function UserForm({ roles, user, isSelf = false, onSuccess }: UserFormPro
           name="name"
           required
           defaultValue={user?.name ?? ""}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+          className="field"
         />
       </div>
       <div>
@@ -58,7 +58,7 @@ export function UserForm({ roles, user, isSelf = false, onSuccess }: UserFormPro
           autoComplete="off"
           required
           defaultValue={user?.email ?? ""}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+          className="field"
         />
       </div>
       <div>
@@ -72,7 +72,7 @@ export function UserForm({ roles, user, isSelf = false, onSuccess }: UserFormPro
           required
           disabled={isSelf}
           defaultValue={user?.roleId ?? ""}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2 disabled:opacity-60"
+          className="field"
         >
           <option value="" disabled>
             Select role
@@ -97,7 +97,7 @@ export function UserForm({ roles, user, isSelf = false, onSuccess }: UserFormPro
           name="password"
           required={!isEdit}
           isNew
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+          className="field"
         />
       </div>
       {isSelf && <input type="hidden" name="active" value="on" />}
@@ -113,19 +113,19 @@ export function UserForm({ roles, user, isSelf = false, onSuccess }: UserFormPro
         </label>
       )}
       {state.error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="alert alert-error">
           {state.error}
         </p>
       )}
       {state.success && (
-        <p className="rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-700">
+        <p className="alert alert-ok">
           User saved successfully.
         </p>
       )}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-60"
+        className="btn btn-primary"
       >
         {pending ? "Saving..." : isEdit ? "Update User" : "Add User"}
       </button>

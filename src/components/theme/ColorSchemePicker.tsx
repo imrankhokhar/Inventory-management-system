@@ -28,16 +28,16 @@ export function ColorSchemePicker({ current }: { current: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+        <h3 className="font-display text-base font-semibold text-slate-900">
           Color scheme for everyone
         </h3>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-sm text-slate-500">
           Only Admins can see this. The palette you pick is used on every
           user&apos;s screen; others see it the next time they load a page.
         </p>
       </div>
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="alert alert-error">
           {error}
         </p>
       )}
@@ -52,7 +52,7 @@ export function ColorSchemePicker({ current }: { current: string }) {
             className={`rounded-3xl border p-4 text-left transition ${
               selected === option.id
                 ? "border-[var(--accent)] bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]/20"
-                : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600 dark:hover:bg-slate-800"
+                : "border-slate-200 bg-white hover:bg-slate-50"
             }`}
           >
             <span className="flex items-center gap-2">
@@ -64,10 +64,10 @@ export function ColorSchemePicker({ current }: { current: string }) {
                 />
               ))}
             </span>
-            <p className="mt-3 font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <p className="mt-3 font-display text-sm font-semibold text-slate-900">
               {option.name}
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
               {option.description}
             </p>
           </button>

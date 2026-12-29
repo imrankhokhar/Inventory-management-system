@@ -45,12 +45,12 @@ export function InventoryPagination({
         {page > 1 ? (
           <Link
             href={hrefFor(pathname, page - 1, query)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            className="btn btn-soft btn-sm"
           >
             Previous
           </Link>
         ) : (
-          <span className="rounded-xl border border-slate-100 px-3 py-2 text-sm text-slate-300">
+          <span className="btn btn-soft btn-sm opacity-50">
             Previous
           </span>
         )}
@@ -60,12 +60,12 @@ export function InventoryPagination({
         {page < totalPages ? (
           <Link
             href={hrefFor(pathname, page + 1, query)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            className="btn btn-soft btn-sm"
           >
             Next
           </Link>
         ) : (
-          <span className="rounded-xl border border-slate-100 px-3 py-2 text-sm text-slate-300">
+          <span className="btn btn-soft btn-sm opacity-50">
             Next
           </span>
         )}

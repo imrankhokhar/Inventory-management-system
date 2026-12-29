@@ -172,7 +172,7 @@ export async function InventoryListView({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={kitchenOnly ? "Kitchen" : "Stock"}
+        icon={kitchenOnly ? "kitchen" : "inventory"}
         title={kitchenOnly ? "Kitchen Inventory" : "Inventories"}
         description={
           kitchenOnly
@@ -183,7 +183,7 @@ export async function InventoryListView({
           canCreate && !kitchenMissing ? (
             <Link
               href={addHref}
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-lg shadow-black/10 transition hover:bg-slate-100"
+              className="btn btn-primary"
             >
               <Plus className="h-4 w-4" />
               {kitchenOnly ? "Add Kitchen Item" : "Add Inventory"}
@@ -193,14 +193,14 @@ export async function InventoryListView({
       />
 
       {searchParams.pending === "1" && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="alert alert-warn">
           Other inventory details were saved. Status and condition changes are
           waiting for admin approval.
         </div>
       )}
 
       {kitchenMissing && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="alert alert-warn">
           No Kitchen department was found. In Settings → Departments, add one
           named &quot;Kitchen&quot;, or rename your kitchen department to
           &quot;Kitchen&quot;. You can change the name again afterwards.
@@ -209,7 +209,7 @@ export async function InventoryListView({
 
       <Suspense
         fallback={
-          <div className="surface-card rounded-3xl p-4 text-sm text-slate-500">
+          <div className="surface-card p-4 text-sm text-slate-500">
             Loading filters...
           </div>
         }
@@ -221,10 +221,10 @@ export async function InventoryListView({
         />
       </Suspense>
 
-      <div className="surface-card overflow-hidden rounded-3xl">
+      <div className="surface-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50/80 text-slate-500">
+            <thead className="table-head">
               <tr>
                 <th className="px-5 py-3.5 font-medium">Photo</th>
                 <th className="px-5 py-3.5 font-medium">SKU</th>
@@ -260,7 +260,7 @@ export async function InventoryListView({
                     <td className="px-5 py-3.5">
                       <InventoryThumb src={item.imageUrl} alt={item.name} />
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-teal-700">
+                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-teal-700">
                       {item.sku}
                     </td>
                     <td className="px-5 py-3.5">
@@ -279,7 +279,7 @@ export async function InventoryListView({
                     </td>
                     <td className="px-5 py-3.5">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${
                           item.quantity <= 5
                             ? "bg-amber-50 text-amber-700 ring-1 ring-amber-100"
                             : "bg-slate-100 text-slate-700"
@@ -290,7 +290,7 @@ export async function InventoryListView({
                     </td>
                     <td className="px-5 py-3.5">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(item.status)}`}
+                        className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(item.status)}`}
                       >
                         {item.status}
                       </span>
@@ -303,7 +303,7 @@ export async function InventoryListView({
                     </td>
                     <td className="px-5 py-3.5">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${conditionBadgeClass(item.condition)}`}
+                        className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${conditionBadgeClass(item.condition)}`}
                       >
                         {item.condition}
                       </span>
@@ -327,8 +327,9 @@ export async function InventoryListView({
                           {canEdit && (
                             <Link
                               href={`/inventories/${item.id}/edit`}
-                              className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-white"
+                              className="icon-btn"
                               title="Edit"
+                              aria-label={`Edit ${item.name}`}
                             >
                               <Pencil className="h-4 w-4" />
                             </Link>

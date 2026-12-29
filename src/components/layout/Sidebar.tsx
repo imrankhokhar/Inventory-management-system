@@ -14,13 +14,13 @@ import {
 import { BrandLogo } from "@/components/brand/BrandLogo";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard.view" },
-  { href: "/inventories", label: "Inventories", icon: Package, permission: "inventory.view" },
-  { href: "/inventories/kitchen", label: "Kitchen Inventory", icon: UtensilsCrossed, permission: "inventory.view" },
-  { href: "/inventories/approvals", label: "Approvals", icon: ClipboardCheck, permission: "inventory.approve" },
-  { href: "/users", label: "Users", icon: Users, permission: "users.view" },
-  { href: "/roles", label: "Roles & Permissions", icon: Shield, permission: "roles.view" },
-  { href: "/settings", label: "Settings", icon: Settings, permission: "settings.view" },
+  { tone: "tone-peach", href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard.view" },
+  { tone: "tone-pink", href: "/inventories", label: "Inventories", icon: Package, permission: "inventory.view" },
+  { tone: "tone-green", href: "/inventories/kitchen", label: "Kitchen Inventory", icon: UtensilsCrossed, permission: "inventory.view" },
+  { tone: "tone-violet", href: "/inventories/approvals", label: "Approvals", icon: ClipboardCheck, permission: "inventory.approve" },
+  { tone: "tone-blue", href: "/users", label: "Users", icon: Users, permission: "users.view" },
+  { tone: "tone-peach", href: "/roles", label: "Roles & Permissions", icon: Shield, permission: "roles.view" },
+  { tone: "tone-violet", href: "/settings", label: "Settings", icon: Settings, permission: "settings.view" },
 ];
 
 type SidebarProps = {
@@ -47,18 +47,16 @@ export function Sidebar({
   );
 
   return (
-    <aside className="app-sidebar relative flex h-full w-full flex-col overflow-hidden border-r border-white/5 text-slate-100">
-      <div className="app-sidebar-glow pointer-events-none absolute inset-0" />
-      <div className="relative border-b border-white/10 px-5 py-6">
+    <aside className="flex h-full w-full flex-col overflow-hidden rounded-[30px] bg-[var(--panel)] shadow-[0_18px_44px_var(--shadow-tint)]">
+      <div className="px-5 pb-4 pt-6">
         <BrandLogo
           logoUrl={logoUrl}
           appName={appName}
           size="md"
-          inverted
         />
       </div>
 
-      <nav className="relative min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-5">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2">
         {visibleItems.map((item) => {
           const active =
             item.href === "/inventories"
@@ -73,20 +71,21 @@ export function Sidebar({
               key={item.href}
               href={item.href}
               onClick={onNavigate}
-              className={`group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition ${
+              aria-current={active ? "page" : undefined}
+              className={`flex items-center gap-3 rounded-[20px] p-2 text-sm font-medium transition ${item.tone} ${
                 active
-                  ? "sidebar-link-active shadow-inner"
-                  : "text-slate-300 hover:bg-white/5 hover:text-white"
+                  ? "bg-[image:var(--button)] text-[var(--button-ink)] shadow-[0_8px_20px_var(--shadow-tint)]"
+                  : "text-[var(--ink)] hover:bg-[var(--soft)]"
               }`}
             >
               <span
-                className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${
                   active
-                    ? "sidebar-icon-active"
-                    : "bg-white/5 text-slate-400 group-hover:text-white"
+                    ? "bg-[#ffffff]/25"
+                    : "tone-icon"
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-5 w-5" />
               </span>
               {item.label}
             </Link>
@@ -94,9 +93,9 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className="relative border-t border-white/10 px-5 py-4">
-        <div className="rounded-2xl bg-white/5 px-3 py-3 ring-1 ring-white/10">
-          <p className="truncate text-sm font-medium text-white">{userName}</p>
+      <div className="p-3">
+        <div className="rounded-[20px] bg-[var(--soft)] px-4 py-3">
+          <p className="truncate text-sm font-semibold text-slate-900">{userName}</p>
           <p className="truncate text-xs text-slate-400">{roleName}</p>
         </div>
       </div>

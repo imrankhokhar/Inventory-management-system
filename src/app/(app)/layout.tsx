@@ -1,6 +1,7 @@
 import { requireAuth } from "@/lib/permissions";
 import { getAppSettings } from "@/lib/settings";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { ConfirmDialog } from "@/components/layout/ConfirmDialog";
 import { AppHeader } from "@/components/layout/AppHeader";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export default async function AppLayout({
 
   return (
     <div className="flex min-h-screen">
-      <div className="sticky top-0 hidden h-screen w-[272px] shrink-0 md:block">
+      <div className="sticky top-0 hidden h-screen w-[280px] shrink-0 py-4 pl-4 md:block">
         <Sidebar
           permissions={session.user.permissions}
           userName={session.user.name ?? "User"}
@@ -37,6 +38,7 @@ export default async function AppLayout({
         />
         <main className="page-shell flex-1 px-4 py-6 md:px-8">{children}</main>
       </div>
+      <ConfirmDialog />
     </div>
   );
 }

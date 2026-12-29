@@ -73,92 +73,96 @@ export function InventoryFilters({
   }
 
   const selectClass =
-    "min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none ring-teal-500/30 focus:ring-2";
+    "field px-2.5 text-sm";
 
   return (
-    <div className="surface-card flex items-center gap-2 overflow-x-auto rounded-3xl p-3">
-      <label className="relative min-w-[180px] flex-[1.4]">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search name or SKU"
-          className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none ring-teal-500/30 focus:ring-2"
-        />
-      </label>
+    <div className="surface-card space-y-2 p-3">
+      <div className="flex items-center gap-2">
+        <label className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search name or SKU"
+            className="field pl-10"
+          />
+        </label>
 
-      {!lockDepartmentId && (
+        <button
+          type="button"
+          onClick={resetFilters}
+          className="btn btn-soft shrink-0"
+        >
+          <RotateCcw className="h-4 w-4" />
+          Reset
+        </button>
+      </div>
+
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2">
+        {!lockDepartmentId && (
+          <select
+            value={searchParams.get("department") ?? ""}
+            onChange={(event) => applyFilters({ department: event.target.value })}
+            className={selectClass}
+          >
+            <option value="">All departments</option>
+            {departments.map((department) => (
+              <option key={department.id} value={department.id}>
+                {department.name}
+              </option>
+            ))}
+          </select>
+        )}
+
         <select
-          value={searchParams.get("department") ?? ""}
-          onChange={(event) => applyFilters({ department: event.target.value })}
+          value={searchParams.get("category") ?? ""}
+          onChange={(event) => applyFilters({ category: event.target.value })}
           className={selectClass}
         >
-          <option value="">All departments</option>
-          {departments.map((department) => (
-            <option key={department.id} value={department.id}>
-              {department.name}
+          <option value="">All categories</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name}
             </option>
           ))}
         </select>
-      )}
 
-      <select
-        value={searchParams.get("category") ?? ""}
-        onChange={(event) => applyFilters({ category: event.target.value })}
-        className={selectClass}
-      >
-        <option value="">All categories</option>
-        {categories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.name}
-          </option>
-        ))}
-      </select>
+        <select
+          value={searchParams.get("status") ?? ""}
+          onChange={(event) => applyFilters({ status: event.target.value })}
+          className={selectClass}
+        >
+          <option value="">All statuses</option>
+          {INVENTORY_STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {status}
+            </option>
+          ))}
+        </select>
 
-      <select
-        value={searchParams.get("status") ?? ""}
-        onChange={(event) => applyFilters({ status: event.target.value })}
-        className={selectClass}
-      >
-        <option value="">All statuses</option>
-        {INVENTORY_STATUSES.map((status) => (
-          <option key={status} value={status}>
-            {status}
-          </option>
-        ))}
-      </select>
+        <select
+          value={searchParams.get("condition") ?? ""}
+          onChange={(event) => applyFilters({ condition: event.target.value })}
+          className={selectClass}
+        >
+          <option value="">All conditions</option>
+          {INVENTORY_CONDITIONS.map((condition) => (
+            <option key={condition} value={condition}>
+              {condition}
+            </option>
+          ))}
+        </select>
 
-      <select
-        value={searchParams.get("condition") ?? ""}
-        onChange={(event) => applyFilters({ condition: event.target.value })}
-        className={selectClass}
-      >
-        <option value="">All conditions</option>
-        {INVENTORY_CONDITIONS.map((condition) => (
-          <option key={condition} value={condition}>
-            {condition}
-          </option>
-        ))}
-      </select>
-
-      <select
-        value={searchParams.get("stock") ?? ""}
-        onChange={(event) => applyFilters({ stock: event.target.value })}
-        className={selectClass}
-      >
-        <option value="">All stock levels</option>
-        <option value="low">Low stock (≤5)</option>
-        <option value="ok">In stock (&gt;5)</option>
-      </select>
-
-      <button
-        type="button"
-        onClick={resetFilters}
-        className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
-      >
-        <RotateCcw className="h-4 w-4" />
-        Reset
-      </button>
+        <select
+          value={searchParams.get("stock") ?? ""}
+          onChange={(event) => applyFilters({ stock: event.target.value })}
+          className={selectClass}
+        >
+          <option value="">All stock levels</option>
+          <option value="low">Low stock (≤5)</option>
+          <option value="ok">In stock (&gt;5)</option>
+        </select>
+      </div>
     </div>
   );
 }

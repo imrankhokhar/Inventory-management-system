@@ -14,7 +14,7 @@ export default async function ThemeSettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Settings"
+        icon="theme"
         title="Theme"
         description={
           isAdmin
@@ -24,17 +24,17 @@ export default async function ThemeSettingsPage() {
         actions={
           <Link
             href="/settings"
-            className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white ring-1 ring-white/20 transition hover:bg-white/15"
+            className="btn btn-soft"
           >
             Back to settings
           </Link>
         }
       />
-      <section className="surface-card rounded-3xl p-6">
+      <section className="surface-card p-6">
         <ThemePicker />
       </section>
       {isAdmin && (
-        <section className="surface-card rounded-3xl p-6">
+        <section className="surface-card p-6">
           <ColorSchemePicker current={colorScheme} />
         </section>
       )}

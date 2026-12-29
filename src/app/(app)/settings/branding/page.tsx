@@ -11,13 +11,13 @@ export default async function BrandingSettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Settings"
+        icon="branding"
         title="Branding"
         description="Update the application name and logo used on login and in the menu."
         actions={
           <Link
             href="/settings"
-            className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white ring-1 ring-white/20 transition hover:bg-white/15"
+            className="btn btn-soft"
           >
             Back to settings
           </Link>

@@ -100,20 +100,20 @@ export function InventoryForm({
           <input
             value={inventory?.sku}
             disabled
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600"
+            className="field"
           />
         </div>
       )}
 
       {!isEdit && (
-        <div className="rounded-lg border border-dashed border-teal-300 bg-teal-50 px-4 py-3 text-sm text-teal-800">
+        <div className="alert alert-info">
           A unique ID like <strong>SKU-00001</strong> will be generated
           automatically when you save.
         </div>
       )}
 
       {isEdit && !canApproveChanges && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="alert alert-warn">
           Status and condition changes need admin approval. Other details save
           immediately, and the current status and condition stay in place until
           an admin approves the request.
@@ -121,7 +121,7 @@ export function InventoryForm({
       )}
 
       {pendingChange && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="alert alert-warn">
           Pending approval from {pendingChange.requestedByName}: status{" "}
           <strong>{pendingChange.requestedStatus}</strong>, condition{" "}
           <strong>{pendingChange.requestedCondition}</strong>.
@@ -171,7 +171,7 @@ export function InventoryForm({
                 setRemoveImage(false);
                 setPreview(URL.createObjectURL(file));
               }}
-              className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-xl file:border-0 file:bg-teal-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-teal-800 hover:file:bg-teal-100"
+              className="file-field"
             />
             <p className="text-xs text-slate-500">
               Optional. PNG, JPG, or WEBP · max 5MB
@@ -184,7 +184,7 @@ export function InventoryForm({
                   setRemoveImage(true);
                   if (fileRef.current) fileRef.current.value = "";
                 }}
-                className="inline-flex items-center gap-2 rounded-xl border border-red-100 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                className="btn btn-danger btn-sm"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Remove image
@@ -203,7 +203,7 @@ export function InventoryForm({
           name="name"
           required
           defaultValue={inventory?.name ?? ""}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+          className="field"
           placeholder="e.g. Wireless Mouse"
         />
       </div>
@@ -216,7 +216,7 @@ export function InventoryForm({
           name="description"
           rows={3}
           defaultValue={inventory?.description ?? ""}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+          className="field"
           placeholder="Optional description"
         />
       </div>
@@ -232,7 +232,7 @@ export function InventoryForm({
             min={0}
             required
             defaultValue={inventory?.quantity ?? 0}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+            className="field"
           />
         </div>
 
@@ -246,7 +246,7 @@ export function InventoryForm({
             defaultValue={
               prefilledRequest?.requestedStatus ?? inventory?.status ?? "Active"
             }
-            className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+            className="field"
           >
             {INVENTORY_STATUSES.map((status) => (
               <option key={status} value={status}>
@@ -268,7 +268,7 @@ export function InventoryForm({
               inventory?.condition ??
               "Good"
             }
-            className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+            className="field"
           >
             {INVENTORY_CONDITIONS.map((condition) => (
               <option key={condition} value={condition}>
@@ -294,7 +294,7 @@ export function InventoryForm({
               }
             }}
             required={departmentMode !== "new"}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+            className="field"
           >
             <option value="">Select department</option>
             {departments.map((department) => (
@@ -326,7 +326,7 @@ export function InventoryForm({
                 setSelectedCategory(e.target.value);
               }
             }}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+            className="field"
           >
             <option value="">No category</option>
             {categories.map((category) => (
@@ -352,7 +352,7 @@ export function InventoryForm({
           <input
             name="newDepartmentName"
             required
-            className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+            className="field"
             placeholder="Enter new department name"
           />
         </div>
@@ -366,7 +366,7 @@ export function InventoryForm({
           <input
             name="newCategoryName"
             required
-            className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+            className="field"
             placeholder="Enter new category name"
           />
         </div>
@@ -380,13 +380,13 @@ export function InventoryForm({
           name="note"
           rows={2}
           defaultValue={inventory?.note ?? ""}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+          className="field"
           placeholder="Optional note"
         />
       </div>
 
       {state.error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="alert alert-error">
           {state.error}
         </p>
       )}
@@ -395,14 +395,14 @@ export function InventoryForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-teal-700 disabled:opacity-60"
+          className="btn btn-primary"
         >
           {pending ? "Saving..." : isEdit ? "Update Inventory" : "Add Inventory"}
         </button>
         <button
           type="button"
           onClick={() => router.back()}
-          className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
+          className="btn btn-soft"
         >
           Cancel
         </button>

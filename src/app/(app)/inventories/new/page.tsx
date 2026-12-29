@@ -25,7 +25,7 @@ export default async function NewInventoryPage({
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
-        eyebrow={defaultDepartment?.slug === "kitchen" ? "Kitchen" : "Stock"}
+        icon={defaultDepartment?.slug === "kitchen" ? "kitchen" : "inventory"}
         title={
           defaultDepartment?.slug === "kitchen"
             ? "Add Kitchen Item"
@@ -33,7 +33,7 @@ export default async function NewInventoryPage({
         }
         description="Create a new stock item. SKU will be assigned automatically."
       />
-      <div className="surface-card rounded-3xl p-6 md:p-8">
+      <div className="surface-card p-6 md:p-8">
         <InventoryForm
           categories={categories}
           departments={departments}

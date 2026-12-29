@@ -44,7 +44,7 @@ export function DepartmentForm({ department, onSuccess }: DepartmentFormProps) {
           name="name"
           required
           defaultValue={department?.name ?? ""}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+          className="field"
         />
       </div>
       <div>
@@ -55,23 +55,23 @@ export function DepartmentForm({ department, onSuccess }: DepartmentFormProps) {
           name="description"
           rows={2}
           defaultValue={department?.description ?? ""}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none ring-teal-500 focus:ring-2"
+          className="field"
         />
       </div>
       {state.error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="alert alert-error">
           {state.error}
         </p>
       )}
       {state.success && (
-        <p className="rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-700">
+        <p className="alert alert-ok">
           Department saved successfully.
         </p>
       )}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-60"
+        className="btn btn-primary"
       >
         {pending ? "Saving..." : isEdit ? "Update Department" : "Add Department"}
       </button>

@@ -10,16 +10,40 @@ export function emailError(email: string) {
     : "Enter a valid email address, like name@example.com.";
 }
 
+/** `missing` says what to add to meet the rule. */
 export const PASSWORD_RULES = [
-  { label: "At least 8 characters", test: (p: string) => p.length >= 8 },
-  { label: "An uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
-  { label: "A lowercase letter", test: (p: string) => /[a-z]/.test(p) },
-  { label: "A number", test: (p: string) => /[0-9]/.test(p) },
   {
-    label: "A special character (like ! @ # $)",
+    missing: (p: string) => `${8 - p.length} more character${p.length === 7 ? "" : "s"}`,
+    test: (p: string) => p.length >= 8,
+  },
+  {
+    missing: () => "an uppercase letter",
+    test: (p: string) => /[A-Z]/.test(p),
+  },
+  {
+    missing: () => "a lowercase letter",
+    test: (p: string) => /[a-z]/.test(p),
+  },
+  {
+    missing: () => "a number",
+    test: (p: string) => /[0-9]/.test(p),
+  },
+  {
+    missing: () => "a symbol like ! @ # $",
     test: (p: string) => /[^\p{L}\p{N}\s]/u.test(p),
   },
 ];
+
+/** How many rules a new password meets, and what it still needs in words. */
+export function checkNewPassword(password: string) {
+  const missing = PASSWORD_RULES.filter((rule) => !rule.test(password)).map((rule) =>
+    rule.missing(password)
+  );
+  return {
+    met: PASSWORD_RULES.length - missing.length,
+    missing: missing.join(", ").replace(/, ([^,]*)$/, " and $1"),
+  };
+}
 
 /** Supabase Auth ignores or rejects anything past this many bytes. */
 const MAX_PASSWORD_BYTES = 72;
@@ -29,10 +53,8 @@ const MAX_PASSWORD_BYTES = 72;
  * new passwords: at login, older and weaker ones must keep working.
  */
 export function newPasswordError(password: string) {
-  const missing = PASSWORD_RULES.filter((rule) => !rule.test(password));
-  if (missing.length > 0) {
-    return `Password needs: ${missing.map((rule) => rule.label.toLowerCase()).join(", ")}.`;
-  }
+  const { missing } = checkNewPassword(password);
+  if (missing) return `Password needs ${missing}.`;
   if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
     return "Password is too long. Use 72 characters or fewer.";
   }
