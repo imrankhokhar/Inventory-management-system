@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Use the same name as the project in the Cloudflare dashboard.
+  "name": "stockdesk",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Keeps the variables that were added in the dashboard when deploying.
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}
