@@ -83,7 +83,8 @@ export function InventoryFilters({
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search name or SKU"
+            placeholder="Search any detail, e.g. core i7 8gb ram 512 ssd"
+            aria-label="Search inventory"
             className="field pl-10"
           />
         </label>

@@ -29,6 +29,7 @@ export const config = {
     "/roles/:path*",
     "/settings/:path*",
     "/profile/:path*",
+    "/connect-ai/:path*",
     "/login",
     "/signup",
   ],

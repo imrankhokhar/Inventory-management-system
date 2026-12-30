@@ -1,4 +1,5 @@
 import {
+  Bot,
   Building2,
   ClipboardCheck,
   ImageIcon,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 
 const ICONS = {
+  ai: Bot,
   approvals: ClipboardCheck,
   branding: ImageIcon,
   categories: Tags,

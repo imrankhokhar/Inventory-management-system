@@ -1,15 +1,11 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { Plus, Pencil } from "lucide-react";
 import { InventoryThumb } from "@/components/inventory/InventoryThumb";
-import { db, unwrap, unwrapCount } from "@/lib/supabase";
+import { unwrapCount } from "@/lib/supabase";
 import type { InventoryRow } from "@/lib/db-types";
-import {
-  INVENTORY_COLUMNS,
-  INVENTORY_CREATED_AT,
-  T,
-  toInventory,
-} from "@/lib/tables";
+import { T } from "@/lib/tables";
+import { inventoryQuery, loadInventory, searchInventory } from "@/lib/inventory-list";
 import {
   listCategories,
   listDepartments,
@@ -80,51 +76,40 @@ export async function InventoryListView({
   const kitchenMissing = kitchenOnly && !kitchenDepartment;
   const requestedPage = Math.max(1, Number(searchParams.page) || 1);
 
-  // Characters that would break PostgREST's `or=(...)` filter syntax.
-  const search = (searchParams.q ?? "").replace(/[,()%*\\"]/g, " ").trim();
+  const search = (searchParams.q ?? "").trim().slice(0, 200);
   const departmentFilter =
     kitchenOnly && kitchenDepartment
       ? kitchenDepartment.id
       : searchParams.department;
 
-  const buildQuery = (
-    columns: string,
-    options?: { count?: "exact"; head?: boolean }
-  ) => {
-    let query = db().from(T.inventories).select(columns, options);
-    if (search) {
-      query = query.or(`Name.ilike.%${search}%,Sku.ilike.%${search}%`);
-    }
-    if (departmentFilter) query = query.eq("DepartmentId", departmentFilter);
-    if (searchParams.category) query = query.eq("CategoryId", searchParams.category);
-    if (searchParams.status) query = query.eq("Status", searchParams.status);
-    if (searchParams.condition) query = query.eq("Condition", searchParams.condition);
-    if (searchParams.stock === "low") query = query.lte("Quantity", 5);
-    if (searchParams.stock === "ok") query = query.gt("Quantity", 5);
-    return query;
+  const filter = {
+    departmentId: departmentFilter,
+    categoryId: searchParams.category,
+    status: searchParams.status,
+    condition: searchParams.condition,
+    stock: searchParams.stock,
   };
+
+  const categoryNames = new Map(categories.map((c) => [c.id, c.name]));
+  const departmentNames = new Map(departments.map((d) => [d.id, d.name]));
+
+  // A search looks through every detail of the items the filters leave.
+  const found =
+    search && !kitchenMissing
+      ? await searchInventory(filter, search, categoryNames, departmentNames)
+      : null;
 
   const total = kitchenMissing
     ? 0
-    : unwrapCount(await buildQuery("id", { count: "exact", head: true }));
+    : (found?.length ?? unwrapCount(await inventoryQuery(filter, "id", { count: "exact", head: true })));
   const totalPages = Math.max(1, Math.ceil(total / INVENTORY_PAGE_SIZE));
   const page = Math.min(requestedPage, totalPages);
   const from = (page - 1) * INVENTORY_PAGE_SIZE;
 
-  const pageRows =
-    total === 0
-      ? []
-      : unwrap<Record<string, unknown>[]>(
-          // SKU ascending (SKU-00001, SKU-00002, ...). SKUs are zero-padded, so
-          // text order matches number order. created_at breaks any ties.
-          await buildQuery(INVENTORY_COLUMNS)
-            .order("Sku", { ascending: true })
-            .order(INVENTORY_CREATED_AT, { ascending: true })
-            .range(from, from + INVENTORY_PAGE_SIZE - 1)
-        ).map(toInventory);
+  let pageRows: InventoryRow[] = [];
+  if (found) pageRows = found.slice(from, from + INVENTORY_PAGE_SIZE);
+  else if (total > 0) pageRows = await loadInventory(filter, from, INVENTORY_PAGE_SIZE);
 
-  const categoryNames = new Map(categories.map((c) => [c.id, c.name]));
-  const departmentNames = new Map(departments.map((d) => [d.id, d.name]));
   const [userNames, pending] = await Promise.all([
     namesByIds(
       T.users,
@@ -248,7 +233,9 @@ export async function InventoryListView({
                     colSpan={columnCount}
                     className="px-5 py-12 text-center text-slate-500"
                   >
-                    No inventories found.
+                    {search
+                      ? `Nothing matches "${search}". Try fewer words, or press Reset.`
+                      : "No inventories found."}
                   </td>
                 </tr>
               ) : (
@@ -269,6 +256,25 @@ export async function InventoryListView({
                         <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">
                           {item.description}
                         </p>
+                      )}
+                      {item.specs && item.specs.details.length > 0 && (
+                        <details className="mt-1 min-w-[220px] text-xs">
+                          <summary className="cursor-pointer text-teal-700">
+                            {item.specs.details
+                              .filter(({ label }) => !/^(brand|model|serial|imei|warranty)/i.test(label))
+                              .slice(0, 4)
+                              .map(({ value }) => value)
+                              .join(", ") || "Equipment details"}
+                          </summary>
+                          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                            {item.specs.details.map(({ label, value }, index) => (
+                              <Fragment key={index}>
+                                <dt className="text-slate-500">{label}</dt>
+                                <dd className="break-words text-slate-900">{value}</dd>
+                              </Fragment>
+                            ))}
+                          </dl>
+                        </details>
                       )}
                     </td>
                     <td className="px-5 py-3.5 text-slate-600">

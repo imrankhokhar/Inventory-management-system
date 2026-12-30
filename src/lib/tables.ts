@@ -16,6 +16,7 @@ import type {
   PermissionRow,
   RoleRow,
 } from "@/lib/db-types";
+import { parseSpecs, type EquipmentSpecs } from "@/lib/equipment";
 
 export const T = {
   users: "User",
@@ -28,6 +29,7 @@ export const T = {
   changeRequests: "InventoryChangeRequest",
   skuSequence: "SkuSequence",
   appSettings: "AppSettings",
+  apiKeys: "ApiKey",
 } as const;
 
 export const nowIso = () => new Date().toISOString();
@@ -127,10 +129,11 @@ export function toDepartment(r: Raw): DepartmentRow {
 
 // ---------------------------------------------------------------------------
 // Inventory: id, Sku, Name, Description, Quantity, Note, Status, Condition,
-// ImageUrl, CategoryId, DepartmentId, CreatedbyID, UpdatedbyId, created_at, UpdatedAt
+// ImageUrl, CategoryId, DepartmentId, CreatedbyID, UpdatedbyId, created_at, UpdatedAt,
+// Specs (jsonb)
 // ---------------------------------------------------------------------------
-export const INVENTORY_COLUMNS =
-  "id, Sku, Name, Description, Quantity, Note, Status, Condition, ImageUrl, CategoryId, DepartmentId, CreatedbyID, UpdatedbyId, created_at, UpdatedAt";
+// "*" still works before the Specs column has been added.
+export const INVENTORY_COLUMNS = "*";
 
 export const INVENTORY_CREATED_AT = "created_at";
 
@@ -144,6 +147,7 @@ export function toInventory(r: Raw): InventoryRow {
     note: strOrNull(r.Note),
     status: str(r.Status) || "Active",
     condition: str(r.Condition) || "Good",
+    specs: parseSpecs(r.Specs),
     imageUrl: strOrNull(r.ImageUrl),
     categoryId: strOrNull(r.CategoryId),
     departmentId: strOrNull(r.DepartmentId),
@@ -163,6 +167,7 @@ export function inventoryToDb(v: {
   note?: string | null;
   status?: string;
   condition?: string;
+  specs?: EquipmentSpecs | null;
   imageUrl?: string | null;
   categoryId?: string | null;
   departmentId?: string | null;
@@ -177,6 +182,7 @@ export function inventoryToDb(v: {
   if (v.note !== undefined) out.Note = v.note;
   if (v.status !== undefined) out.Status = v.status;
   if (v.condition !== undefined) out.Condition = v.condition;
+  if (v.specs !== undefined) out.Specs = v.specs;
   if (v.imageUrl !== undefined) out.ImageUrl = v.imageUrl;
   if (v.categoryId !== undefined) out.CategoryId = v.categoryId;
   if (v.departmentId !== undefined) out.DepartmentId = v.departmentId;

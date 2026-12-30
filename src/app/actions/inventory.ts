@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { db, unwrap } from "@/lib/supabase";
+import { DbError, db, unwrap } from "@/lib/supabase";
+import { parseSpecs } from "@/lib/equipment";
 import { T, escapeLike, inventoryToDb, nowIso } from "@/lib/tables";
 import {
   getChangeRequest,
@@ -30,6 +31,8 @@ export type InventoryFormState = {
   success?: boolean;
   redirectTo?: string;
   message?: string;
+  /** SKU of a newly created item. */
+  sku?: string;
 };
 
 function revalidateInventoryViews(id?: string) {
@@ -143,6 +146,7 @@ function readInventoryForm(formData: FormData) {
     newDepartmentName: formData.get("newDepartmentName")?.toString().trim(),
     status: formData.get("status")?.toString().trim() ?? "Active",
     condition: formData.get("condition")?.toString().trim() ?? "Good",
+    specs: parseSpecs(formData.get("specs")),
   };
 }
 
@@ -157,6 +161,13 @@ function validateInventoryForm(form: ReturnType<typeof readInventoryForm>) {
 }
 
 function friendlyError(error: unknown, fallback: string) {
+  if (
+    error instanceof DbError &&
+    (error.code === "PGRST204" || error.code === "42703") &&
+    error.message.includes("Specs")
+  ) {
+    return 'Not saved: the "Inventory" table in Supabase needs a jsonb column named "Specs" for equipment details.';
+  }
   if (error instanceof Error && /Body exceeded/i.test(error.message)) {
     return "Inventory image is too large. Please use an image under 5MB.";
   }
@@ -211,6 +222,7 @@ export async function createInventory(
             note: form.note,
             status: form.status,
             condition: form.condition,
+            specs: form.specs ?? undefined,
             imageUrl,
             categoryId: resolvedCategoryId,
             departmentId: resolvedDepartmentId,
@@ -224,6 +236,7 @@ export async function createInventory(
     revalidateInventoryViews();
     return {
       success: true,
+      sku,
       redirectTo: departmentSlug === KITCHEN_SLUG ? "/inventories/kitchen" : "/inventories",
     };
   } catch (error) {
@@ -296,6 +309,8 @@ export async function updateInventory(
             note: form.note,
             status: needsApproval ? existing.status : form.status,
             condition: needsApproval ? existing.condition : form.condition,
+            // Only sent when there is something to save or clear.
+            specs: form.specs ?? (existing.specs ? null : undefined),
             imageUrl: nextImageUrl,
             categoryId: resolvedCategoryId,
             departmentId: resolvedDepartmentId,

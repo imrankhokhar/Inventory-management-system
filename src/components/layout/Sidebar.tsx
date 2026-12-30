@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bot,
   LayoutDashboard,
   Package,
   UtensilsCrossed,
@@ -20,6 +21,8 @@ const navItems = [
   { tone: "tone-violet", href: "/inventories/approvals", label: "Approvals", icon: ClipboardCheck, permission: "inventory.approve" },
   { tone: "tone-blue", href: "/users", label: "Users", icon: Users, permission: "users.view" },
   { tone: "tone-peach", href: "/roles", label: "Roles & Permissions", icon: Shield, permission: "roles.view" },
+  // Everyone can connect an AI model. It gets only their own permissions.
+  { tone: "tone-pink", href: "/connect-ai", label: "Connect AI", icon: Bot, permission: null },
   { tone: "tone-violet", href: "/settings", label: "Settings", icon: Settings, permission: "settings.view" },
 ];
 
@@ -42,8 +45,8 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
 
-  const visibleItems = navItems.filter((item) =>
-    permissions.includes(item.permission)
+  const visibleItems = navItems.filter(
+    ({ permission }) => permission === null || permissions.includes(permission)
   );
 
   return (

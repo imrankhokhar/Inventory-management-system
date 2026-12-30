@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Trash2 } from "lucide-react";
@@ -9,6 +15,11 @@ import {
   updateInventory,
   type InventoryFormState,
 } from "@/app/actions/inventory";
+import {
+  EquipmentDetails,
+  type EquipmentValues,
+} from "@/components/inventory/EquipmentDetails";
+import { guessEquipmentType, type EquipmentSpecs } from "@/lib/equipment";
 import {
   INVENTORY_CONDITIONS,
   INVENTORY_STATUSES,
@@ -36,6 +47,7 @@ type InventoryFormProps = {
     departmentId: string | null;
     status: string;
     condition: string;
+    specs: EquipmentSpecs | null;
     imageUrl: string | null;
   };
   pendingChange?: {
@@ -78,6 +90,13 @@ export function InventoryForm({
   // Approvers start from the current values, so saving another change never
   // approves a request by accident. Requesters see what they asked for.
   const prefilledRequest = canApproveChanges ? null : pendingChange;
+  const [equipment, setEquipment] = useState<EquipmentValues>(() => ({
+    type: inventory?.specs?.type ?? "",
+    values: Object.fromEntries(
+      (inventory?.specs?.details ?? []).map(({ label, value }) => [label, value])
+    ),
+    extras: [],
+  }));
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
@@ -91,7 +110,15 @@ export function InventoryForm({
   }, [state.success, state.redirectTo, router]);
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form
+      // Not `action`, which would clear the form when saving fails.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
+      className="space-y-5"
+    >
       {isEdit && (
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700">
@@ -324,6 +351,9 @@ export function InventoryForm({
               } else {
                 setCategoryMode("existing");
                 setSelectedCategory(e.target.value);
+                const name = categories.find((c) => c.id === e.target.value)?.name;
+                const type = guessEquipmentType(name ?? "");
+                if (type && !equipment.type) setEquipment({ ...equipment, type });
               }
             }}
             className="field"
@@ -371,6 +401,8 @@ export function InventoryForm({
           />
         </div>
       )}
+
+      <EquipmentDetails state={equipment} onChange={setEquipment} />
 
       <div>
         <label className="mb-1.5 block text-sm font-medium text-slate-700">

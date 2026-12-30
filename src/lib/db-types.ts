@@ -1,3 +1,5 @@
+import type { EquipmentSpecs } from "@/lib/equipment";
+
 // Row shapes returned by Supabase. Column names match supabase/schema.sql.
 // Timestamps arrive as ISO strings.
 
@@ -54,6 +56,7 @@ export type InventoryRow = {
   note: string | null;
   status: string;
   condition: string;
+  specs: EquipmentSpecs | null;
   imageUrl: string | null;
   categoryId: string | null;
   departmentId: string | null;

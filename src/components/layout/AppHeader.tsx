@@ -26,6 +26,7 @@ function headerTitle(pathname: string) {
   if (pathname.startsWith("/settings/categories")) return "Categories";
   if (pathname.startsWith("/settings/theme")) return "Theme";
   if (pathname.startsWith("/settings")) return "Settings";
+  if (pathname.startsWith("/connect-ai")) return "Connect AI";
   if (pathname.startsWith("/profile")) return "Profile";
   if (pathname.startsWith("/dashboard")) return "Dashboard";
   return "Workspace";
