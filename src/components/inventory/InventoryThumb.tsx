@@ -3,12 +3,13 @@ import { ImageIcon } from "lucide-react";
 type InventoryThumbProps = {
   src?: string | null;
   alt: string;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "xl" | "lg";
 };
 
 const sizeClass = {
   sm: "h-10 w-10",
   md: "h-14 w-14",
+  xl: "h-20 w-20",
   lg: "h-28 w-28",
 };
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Fragment, Suspense } from "react";
-import { Plus, Pencil } from "lucide-react";
+import { Suspense } from "react";
+import { Plus, Pencil, UserRound } from "lucide-react";
 import { InventoryThumb } from "@/components/inventory/InventoryThumb";
 import { unwrapCount } from "@/lib/supabase";
 import type { InventoryRow } from "@/lib/db-types";
@@ -15,7 +15,7 @@ import {
 import { requirePermission, hasPermission } from "@/lib/permissions";
 import { EMPLOYEE_PRIVATE, isLaptop, maskNumber } from "@/lib/assigned-employee";
 import { employeesFor } from "@/lib/laptop-employees";
-import { AssignedEmployeeSummary } from "@/components/inventory/AssignedEmployeeSummary";
+import { ViewInventoryButton } from "@/components/inventory/ViewInventoryButton";
 import { DeleteInventoryButton } from "@/components/inventory/DeleteInventoryButton";
 import { KITCHEN_SLUG } from "@/lib/slug";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -165,7 +165,7 @@ export async function InventoryListView({
         : [],
     };
   });
-  const columnCount = 10 + (canEdit || canDelete ? 1 : 0);
+  const columnCount = 7;
   const addHref = kitchenOnly
     ? "/inventories/new?department=kitchen"
     : "/inventories/new";
@@ -227,19 +227,13 @@ export async function InventoryListView({
           <table className="min-w-full text-left text-sm">
             <thead className="table-head">
               <tr>
-                <th className="px-5 py-3.5 font-medium">Photo</th>
-                <th className="px-5 py-3.5 font-medium">SKU</th>
-                <th className="px-5 py-3.5 font-medium">Name</th>
+                <th className="px-5 py-3.5 font-medium">Item</th>
                 <th className="px-5 py-3.5 font-medium">Department</th>
                 <th className="px-5 py-3.5 font-medium">Category</th>
                 <th className="px-5 py-3.5 font-medium">Quantity</th>
                 <th className="px-5 py-3.5 font-medium">Status</th>
                 <th className="px-5 py-3.5 font-medium">Condition</th>
-                <th className="px-5 py-3.5 font-medium">Changed by</th>
-                <th className="px-5 py-3.5 font-medium">Note</th>
-                {(canEdit || canDelete) && (
-                  <th className="px-5 py-3.5 font-medium">Actions</th>
-                )}
+                <th className="px-5 py-3.5 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -261,44 +255,22 @@ export async function InventoryListView({
                     className="border-t border-slate-100/80 transition hover:bg-slate-50/60"
                   >
                     <td className="px-5 py-3.5">
-                      <InventoryThumb src={item.imageUrl} alt={item.name} />
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-teal-700">
-                      {item.sku}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <p className="font-medium text-slate-900">{item.name}</p>
-                      {item.description && (
-                        <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">
-                          {item.description}
-                        </p>
-                      )}
-                      {item.specs && item.specs.details.length > 0 && (
-                        <details className="mt-1 min-w-[220px] text-xs">
-                          <summary className="cursor-pointer text-teal-700">
-                            {item.specs.details
-                              .filter(({ label }) => !/^(brand|model|serial|imei|warranty)/i.test(label))
-                              .slice(0, 4)
-                              .map(({ value }) => value)
-                              .join(", ") || "Equipment details"}
-                          </summary>
-                          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                            {item.specs.details.map(({ label, value }, index) => (
-                              <Fragment key={index}>
-                                <dt className="text-slate-500">{label}</dt>
-                                <dd className="break-words text-slate-900">{value}</dd>
-                              </Fragment>
-                            ))}
-                          </dl>
-                        </details>
-                      )}
-                      {employees.has(item.id) && (
-                        <AssignedEmployeeSummary
-                          inventoryId={item.id}
-                          employee={employees.get(item.id)!}
-                          canSeePrivate={canSeePrivate}
-                        />
-                      )}
+                      <div className="flex min-w-[240px] items-center gap-4">
+                        <InventoryThumb src={item.imageUrl} alt={item.name} size="md" />
+                        <div className="min-w-0">
+                          <p className="font-medium text-slate-900">{item.name}</p>
+                          <p className="mt-0.5 whitespace-nowrap font-mono text-xs text-teal-700">
+                            {item.sku}
+                          </p>
+                          {employees.has(item.id) && (
+                            <p className="tone-pink mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--tone)] px-2.5 py-0.5 text-xs font-medium text-[var(--tone-ink)]">
+                              <UserRound aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                              <span className="sr-only">Assigned to </span>
+                              <span className="truncate">{employees.get(item.id)!.employeeName}</span>
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-5 py-3.5 text-slate-600">
                       {item.department?.name ?? "—"}
@@ -344,35 +316,43 @@ export async function InventoryListView({
                           </p>
                         )}
                     </td>
-                    <td className="px-5 py-3.5 text-slate-600">
-                      {item.updatedBy?.name ?? item.createdBy?.name ?? "—"}
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <ViewInventoryButton
+                          item={{
+                            id: item.id,
+                            sku: item.sku,
+                            name: item.name,
+                            description: item.description,
+                            note: item.note,
+                            quantity: item.quantity,
+                            status: item.status,
+                            condition: item.condition,
+                            imageUrl: item.imageUrl,
+                            specs: item.specs,
+                            category: item.category?.name,
+                            department: item.department?.name,
+                            changedBy: item.updatedBy?.name ?? item.createdBy?.name,
+                          }}
+                          employee={employees.get(item.id)}
+                          canSeePrivate={canSeePrivate}
+                          canEdit={canEdit}
+                        />
+                        {canEdit && (
+                          <Link
+                            href={`/inventories/${item.id}/edit`}
+                            className="icon-btn"
+                            title="Edit"
+                            aria-label={`Edit ${item.name}`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Link>
+                        )}
+                        {canDelete && (
+                          <DeleteInventoryButton id={item.id} name={item.name} sku={item.sku} />
+                        )}
+                      </div>
                     </td>
-                    <td className="max-w-[180px] truncate px-5 py-3.5 text-slate-500">
-                      {item.note || "—"}
-                    </td>
-                    {(canEdit || canDelete) && (
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2">
-                          {canEdit && (
-                            <Link
-                              href={`/inventories/${item.id}/edit`}
-                              className="icon-btn"
-                              title="Edit"
-                              aria-label={`Edit ${item.name}`}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Link>
-                          )}
-                          {canDelete && (
-                            <DeleteInventoryButton
-                              id={item.id}
-                              name={item.name}
-                              sku={item.sku}
-                            />
-                          )}
-                        </div>
-                      </td>
-                    )}
                   </tr>
                 ))
               )}

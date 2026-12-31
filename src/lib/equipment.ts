@@ -73,6 +73,12 @@ const LAPTOP_HANDOVER: EquipmentField[] = [
   { label: "Received by", placeholder: "Name and date" },
 ];
 
+/** True for what is checked or handed over, rather than what the item is. */
+export function isHandoverDetail(label: string) {
+  const wanted = label.trim().toLowerCase();
+  return LAPTOP_HANDOVER.some((field) => field.label.toLowerCase() === wanted);
+}
+
 export const EQUIPMENT_FIELDS: Record<string, EquipmentField[]> = {
   Laptop: [
     BRAND,
