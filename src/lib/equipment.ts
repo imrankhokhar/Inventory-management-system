@@ -56,9 +56,46 @@ const CONNECTION: EquipmentField = {
   suggestions: ["USB-A", "USB-C", "Bluetooth", "Wireless", "HDMI", "Ethernet", "Wi-Fi"],
 };
 const COLOR: EquipmentField = { label: "Color" };
+const YES_NO = ["Yes", "No"];
+const LABEL_STATE = ["Attached and intact", "Damaged", "Missing"];
+
+/** What is checked and handed over with a laptop. */
+const LAPTOP_HANDOVER: EquipmentField[] = [
+  { label: "Laptop included", suggestions: YES_NO },
+  { label: "Laptop charger", suggestions: YES_NO },
+  { label: "Charger", placeholder: "Charger model, e.g. Lenovo ADLX90NDC2A" },
+  { label: "Mouse", suggestions: YES_NO },
+  { label: "Headphones", suggestions: YES_NO },
+  { label: "Tamper-evident labels", suggestions: LABEL_STATE },
+  { label: "Charger tamper label", suggestions: LABEL_STATE },
+  { label: "Battery tamper label", suggestions: LABEL_STATE },
+  { label: "Approved by", placeholder: "Name and date" },
+  { label: "Received by", placeholder: "Name and date" },
+];
 
 export const EQUIPMENT_FIELDS: Record<string, EquipmentField[]> = {
-  Laptop: [BRAND, MODEL, PROCESSOR, RAM, STORAGE, GRAPHICS, SCREEN, OS, SERIAL, WARRANTY],
+  Laptop: [
+    BRAND,
+    MODEL,
+    PROCESSOR,
+    RAM,
+    STORAGE,
+    GRAPHICS,
+    SCREEN,
+    RESOLUTION,
+    { label: "Touch enabled", suggestions: YES_NO },
+    OS,
+    { label: "System type", suggestions: ["64-bit", "32-bit"] },
+    { label: "Ports", placeholder: "e.g. 3 USB, HDMI, Ethernet" },
+    { label: "Wi-Fi", placeholder: "e.g. Intel Wireless-N 2230" },
+    { label: "Optical drive", suggestions: YES_NO },
+    { label: "Webcam and audio", placeholder: "e.g. Webcam, microphone, speakers" },
+    { label: "Sensors", placeholder: "e.g. Fingerprint reader" },
+    { label: "Battery", placeholder: "Battery model or condition" },
+    SERIAL,
+    WARRANTY,
+    ...LAPTOP_HANDOVER,
+  ],
   "Desktop computer": [BRAND, MODEL, PROCESSOR, RAM, STORAGE, GRAPHICS, OS, SERIAL, WARRANTY],
   Server: [BRAND, MODEL, PROCESSOR, RAM, STORAGE, OS, { label: "Rack location" }, SERIAL, WARRANTY],
   "Phone or tablet": [BRAND, MODEL, PROCESSOR, RAM, STORAGE, SCREEN, OS, { label: "IMEI" }, SERIAL, WARRANTY],

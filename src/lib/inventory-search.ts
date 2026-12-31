@@ -131,7 +131,10 @@ export function inventoryMatcher(query: string) {
         categoryName,
         departmentName,
         item.specs?.type,
-        ...(item.specs?.details ?? []).map(({ label, value }) => `${value} ${label}`),
+        // "Headphones: No" must not be found by searching for headphones.
+        ...(item.specs?.details ?? [])
+          .filter(({ value }) => !/^(no|none)$/i.test(value.trim()))
+          .map(({ label, value }) => `${value} ${label}`),
         employee?.employeeId,
         employee?.employeeName,
         employee?.officialEmail,
