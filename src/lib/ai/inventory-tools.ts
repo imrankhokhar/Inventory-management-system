@@ -28,6 +28,7 @@ import {
   requestedOutcome,
 } from "@/lib/inventory-meta";
 import { employeesFor } from "@/lib/laptop-employees";
+import { signoffsFor } from "@/lib/laptop-signoffs";
 import { hasPermission } from "@/lib/permissions";
 import {
   getChangeRequest,
@@ -313,7 +314,7 @@ export function addInventoryTools(context: ToolContext) {
     permission: ["inventory.view", "inventory.edit"],
     kind: "read",
     title: "Get one item",
-    description: `Returns one item with all its details, the employee who has it (laptops only) and any change waiting for approval.${
+    description: `Returns one item with all its details, the employee who has it and who approved, received, returned and collected it (laptops only; those four can only be changed on the website) and any change waiting for approval.${
       canSeePrivate
         ? " The employee's contact number, CNIC number and personal email are private: only repeat them when the user asks for them."
         : ""
@@ -331,6 +332,9 @@ export function addInventoryTools(context: ToolContext) {
       return {
         ...describeItem(item, names),
         assigned_employee: describeEmployee(employee, canSeePrivate),
+        signoffs: isLaptop(item.specs?.type, names.categoryNames.get(item.categoryId ?? "") ?? "")
+          ? ((await signoffsFor([item.id], permissions)).get(item.id) ?? null)
+          : null,
         has_photo: Boolean(item.imageUrl),
         changed_by: users.get(item.updatedById ?? item.createdById ?? "") ?? null,
         changed_at: item.updatedAt,

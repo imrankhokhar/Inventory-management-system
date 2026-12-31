@@ -15,6 +15,7 @@ import {
 import { requirePermission, hasPermission } from "@/lib/permissions";
 import { EMPLOYEE_PRIVATE, isLaptop, maskNumber } from "@/lib/assigned-employee";
 import { employeesFor } from "@/lib/laptop-employees";
+import { signoffsFor } from "@/lib/laptop-signoffs";
 import { ViewInventoryButton } from "@/components/inventory/ViewInventoryButton";
 import { DeleteInventoryButton } from "@/components/inventory/DeleteInventoryButton";
 import { KITCHEN_SLUG } from "@/lib/slug";
@@ -119,19 +120,23 @@ export async function InventoryListView({
     .filter((item) => isLaptop(item.specs?.type, categoryNames.get(item.categoryId ?? "") ?? ""))
     .map((item) => item.id);
 
-  const [userNames, pending, employees] = await Promise.all([
+  const [userNames, pending, employees, signoffs] = await Promise.all([
     namesByIds(
       T.users,
       pageRows.flatMap((item) => [item.createdById, item.updatedById])
     ),
     pendingRequestsFor(pageRows.map((item) => item.id)),
     employeesFor(laptopIds, session.user.permissions),
+    signoffsFor(laptopIds, session.user.permissions),
   ]);
 
   // Mask here, so the full numbers never reach the browser with the list.
   for (const employee of employees.values()) {
     if (employee.contactNumber) employee.contactNumber = maskNumber(employee.contactNumber);
     if (employee.cnicNumber) employee.cnicNumber = maskNumber(employee.cnicNumber);
+  }
+  for (const signoff of [...signoffs.values()].flatMap((item) => Object.values(item))) {
+    if (signoff.cnic) signoff.cnic = maskNumber(signoff.cnic);
   }
 
   const named = (map: Map<string, string>, id: string | null) =>
@@ -335,6 +340,7 @@ export async function InventoryListView({
                             changedBy: item.updatedBy?.name ?? item.createdBy?.name,
                           }}
                           employee={employees.get(item.id)}
+                          signoffs={signoffs.get(item.id)}
                           canSeePrivate={canSeePrivate}
                           canEdit={canEdit}
                         />

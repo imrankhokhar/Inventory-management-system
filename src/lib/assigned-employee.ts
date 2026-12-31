@@ -54,6 +54,13 @@ export function sameEmployeeId(a: string, b: string) {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
+/** "3520212345671" as "35202-1234567-1", or null if it isn't 13 digits. */
+export function tidyCnic(value: string) {
+  const cnic = value.replace(/[\s-]/g, "");
+  if (!/^\d{13}$/.test(cnic)) return null;
+  return `${cnic.slice(0, 5)}-${cnic.slice(5, 12)}-${cnic.slice(12)}`;
+}
+
 /**
  * Checks and tidies the section. Leaving every field empty means nobody has the
  * laptop. Someone who can't see the private fields is never asked for them.
@@ -84,11 +91,11 @@ export function checkEmployee(
     if (!/^\+?[\d\s()-]+$/.test(phone) || phoneDigits < 7 || phoneDigits > 15) {
       return { error: "Contact Number: enter a valid phone number, like 0300-1234567." };
     }
-    const cnic = (employee.cnicNumber ?? "").replace(/[\s-]/g, "");
-    if (!/^\d{13}$/.test(cnic)) {
+    const cnic = tidyCnic(employee.cnicNumber ?? "");
+    if (!cnic) {
       return { error: "CNIC Number needs 13 digits, like 35202-1234567-1." };
     }
-    employee.cnicNumber = `${cnic.slice(0, 5)}-${cnic.slice(5, 12)}-${cnic.slice(12)}`;
+    employee.cnicNumber = cnic;
   }
   return { employee };
 }

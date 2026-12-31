@@ -118,7 +118,8 @@ export function inventoryMatcher(query: string) {
     item: InventoryRow,
     categoryName = "",
     departmentName = "",
-    employee?: PublicEmployee
+    employee?: PublicEmployee,
+    signoffWords: string[] = []
   ) => {
     const words = toWords(
       [
@@ -138,6 +139,7 @@ export function inventoryMatcher(query: string) {
         employee?.employeeId,
         employee?.employeeName,
         employee?.officialEmail,
+        ...signoffWords,
       ]
         .filter(Boolean)
         .join("\n")

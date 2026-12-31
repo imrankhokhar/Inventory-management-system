@@ -16,11 +16,13 @@ import {
   type InventoryFormState,
 } from "@/app/actions/inventory";
 import { AssignedEmployeeFields } from "@/components/inventory/AssignedEmployeeFields";
+import { SignoffFields } from "@/components/inventory/SignoffFields";
 import {
   EquipmentDetails,
   type EquipmentValues,
 } from "@/components/inventory/EquipmentDetails";
 import { isLaptop, type AssignedEmployee } from "@/lib/assigned-employee";
+import type { Signoffs } from "@/lib/signoff";
 import { guessEquipmentType, type EquipmentSpecs } from "@/lib/equipment";
 import {
   INVENTORY_CONDITIONS,
@@ -39,6 +41,7 @@ type InventoryFormProps = {
   canApproveChanges?: boolean;
   canSeeEmployeePrivate: boolean;
   employee?: AssignedEmployee | null;
+  signoffs?: Signoffs;
   defaultDepartmentId?: string;
   inventory?: {
     id: string;
@@ -70,6 +73,7 @@ export function InventoryForm({
   canApproveChanges = false,
   canSeeEmployeePrivate,
   employee: savedEmployee,
+  signoffs: savedSignoffs = {},
   defaultDepartmentId,
   inventory,
   pendingChange,
@@ -106,6 +110,7 @@ export function InventoryForm({
   const [employee, setEmployee] = useState<AssignedEmployee>(
     savedEmployee ?? { employeeId: "", employeeName: "", officialEmail: "" }
   );
+  const [signoffs, setSignoffs] = useState<Signoffs>(savedSignoffs);
   const categoryName = categories.find((c) => c.id === selectedCategory)?.name ?? "";
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -415,12 +420,20 @@ export function InventoryForm({
       <EquipmentDetails state={equipment} onChange={setEquipment} />
 
       {isLaptop(equipment.type, categoryName) && (
-        <AssignedEmployeeFields
-          values={employee}
-          onChange={setEmployee}
-          canSeePrivate={canSeeEmployeePrivate}
-          savedEmployeeId={savedEmployee?.employeeId}
-        />
+        <>
+          <AssignedEmployeeFields
+            values={employee}
+            onChange={setEmployee}
+            canSeePrivate={canSeeEmployeePrivate}
+            savedEmployeeId={savedEmployee?.employeeId}
+          />
+          <SignoffFields
+            values={signoffs}
+            onChange={setSignoffs}
+            canSeePrivate={canSeeEmployeePrivate}
+            saved={savedSignoffs}
+          />
+        </>
       )}
 
       <div>

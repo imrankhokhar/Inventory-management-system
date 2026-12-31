@@ -31,6 +31,7 @@ export const T = {
   appSettings: "AppSettings",
   apiKeys: "ApiKey",
   laptopEmployees: "LaptopEmployee",
+  laptopSignoffs: "LaptopSignoff",
 } as const;
 
 export const nowIso = () => new Date().toISOString();

@@ -63,14 +63,13 @@ const LABEL_STATE = ["Attached and intact", "Damaged", "Missing"];
 const LAPTOP_HANDOVER: EquipmentField[] = [
   { label: "Laptop included", suggestions: YES_NO },
   { label: "Laptop charger", suggestions: YES_NO },
-  { label: "Charger", placeholder: "Charger model, e.g. Lenovo ADLX90NDC2A" },
+  { label: "Charger", placeholder: "Charger brand, e.g. Lenovo" },
+  { label: "Charger model", placeholder: "e.g. ADLX90NDC2A" },
   { label: "Mouse", suggestions: YES_NO },
   { label: "Headphones", suggestions: YES_NO },
   { label: "Tamper-evident labels", suggestions: LABEL_STATE },
   { label: "Charger tamper label", suggestions: LABEL_STATE },
   { label: "Battery tamper label", suggestions: LABEL_STATE },
-  { label: "Approved by", placeholder: "Name and date" },
-  { label: "Received by", placeholder: "Name and date" },
 ];
 
 /** True for what is checked or handed over, rather than what the item is. */

@@ -14,6 +14,8 @@ import {
 import { generateNextSku } from "@/lib/sku";
 import { EMPLOYEE_PRIVATE, type AssignedEmployee } from "@/lib/assigned-employee";
 import { employeesFor, prepareEmployee } from "@/lib/laptop-employees";
+import { prepareSignoffs, signoffsFor } from "@/lib/laptop-signoffs";
+import type { Signoffs } from "@/lib/signoff";
 import { requirePermission, hasPermission } from "@/lib/permissions";
 import {
   isInventoryCondition,
@@ -195,12 +197,15 @@ export async function createInventory(
   let imageUrl: string | null = null;
 
   try {
-    const employee = await prepareEmployee(formData, {
+    const editor = {
       type: form.specs?.type,
       permissions: session.user.permissions,
       userId: session.user.id,
-    });
+    };
+    const employee = await prepareEmployee(formData, editor);
     if (employee.error) return { error: employee.error };
+    const signoffs = await prepareSignoffs(formData, editor);
+    if (signoffs.error) return { error: signoffs.error };
 
     const resolvedCategoryId = await resolveCategoryId(form.categoryId, form.newCategoryName);
     const resolvedDepartmentId = await resolveDepartmentId(
@@ -243,10 +248,11 @@ export async function createInventory(
         .select("id")
     );
 
-    if (employee.save) {
+    if (employee.save || signoffs.save) {
       const id = String(created[0].id);
       try {
-        await employee.save(id);
+        await employee.save?.(id);
+        await signoffs.save?.(id);
       } catch (error) {
         // Don't keep half a record, or trying again would add the item twice.
         await db().from(T.inventories).delete().eq("id", id);
@@ -289,12 +295,15 @@ export async function updateInventory(
   let existingImageUrl: string | null = null;
 
   try {
-    const employee = await prepareEmployee(formData, {
+    const editor = {
       type: form.specs?.type,
       permissions: session.user.permissions,
       userId: session.user.id,
-    });
+    };
+    const employee = await prepareEmployee(formData, editor);
     if (employee.error) return { error: employee.error };
+    const signoffs = await prepareSignoffs(formData, editor);
+    if (signoffs.error) return { error: signoffs.error };
 
     const resolvedCategoryId = await resolveCategoryId(form.categoryId, form.newCategoryName);
     const resolvedDepartmentId = await resolveDepartmentId(
@@ -327,6 +336,7 @@ export async function updateInventory(
     const needsApproval = !canApprove && (statusChanged || conditionChanged);
 
     await employee.save?.(id);
+    await signoffs.save?.(id);
 
     unwrap(
       await db()
@@ -439,6 +449,23 @@ export async function showEmployeeDetails(
   try {
     const employee = (await employeesFor([String(inventoryId)], user.permissions)).get(inventoryId);
     return employee ? { employee } : { error: "This laptop is no longer assigned." };
+  } catch (error) {
+    console.error(error);
+    return { error: "Could not load the details. Please try again." };
+  }
+}
+
+/** The CNIC numbers and signatures on one laptop's sign-offs, for the "Show" button. */
+export async function showSignoffDetails(
+  inventoryId: string
+): Promise<{ error?: string; signoffs?: Signoffs }> {
+  const { user } = await requirePermission("inventory.view");
+  if (!hasPermission(user.permissions, EMPLOYEE_PRIVATE)) {
+    return { error: "You don't have permission to see this." };
+  }
+  try {
+    const id = String(inventoryId);
+    return { signoffs: (await signoffsFor([id], user.permissions, true)).get(id) ?? {} };
   } catch (error) {
     console.error(error);
     return { error: "Could not load the details. Please try again." };

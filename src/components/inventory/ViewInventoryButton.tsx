@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Cpu, Eye, Info, PackageCheck, Pencil, X } from "lucide-react";
+import { Cpu, Eye, Info, Mouse, Pencil, X } from "lucide-react";
 import { AssignedEmployeeCard } from "@/components/inventory/AssignedEmployeeCard";
 import { DetailCard, DetailRow } from "@/components/inventory/DetailCard";
+import { SignoffCards } from "@/components/inventory/SignoffCards";
 import { InventoryThumb } from "@/components/inventory/InventoryThumb";
 import type { AssignedEmployee } from "@/lib/assigned-employee";
+import type { Signoffs } from "@/lib/signoff";
 import { isHandoverDetail, type EquipmentSpecs } from "@/lib/equipment";
 import { conditionBadgeClass, statusBadgeClass } from "@/lib/inventory-meta";
 
@@ -27,6 +29,7 @@ type ViewInventoryButtonProps = {
     changedBy?: string;
   };
   employee?: AssignedEmployee;
+  signoffs?: Signoffs;
   canSeePrivate: boolean;
   canEdit: boolean;
 };
@@ -56,6 +59,7 @@ export function ViewInventoryButton(props: ViewInventoryButtonProps) {
 function ItemWindow({
   item,
   employee,
+  signoffs,
   canSeePrivate,
   canEdit,
   onClose,
@@ -136,11 +140,19 @@ function ItemWindow({
           )}
 
           {handover.length > 0 && (
-            <DetailCard icon={PackageCheck} tone="tone-violet" title="Accessories and handover">
+            <DetailCard icon={Mouse} tone="tone-violet" title="Accessories and labels">
               {handover.map(({ label, value }, index) => (
                 <DetailRow key={index} label={label} value={value} wide={value.length > 60} />
               ))}
             </DetailCard>
+          )}
+
+          {signoffs && (
+            <SignoffCards
+              inventoryId={item.id}
+              signoffs={signoffs}
+              canSeePrivate={canSeePrivate}
+            />
           )}
         </div>
 
