@@ -93,10 +93,10 @@ function NewKey({ value, address }: { value: string; address: string }) {
 
       {app === "Claude" && (
         <div className="space-y-4">
-          <CopyField label="Address" value={address} />
+          <CopyField label="Connector URL" value={address} />
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-600">
             <li>In Claude, open Customize, then Connectors.</li>
-            <li>Choose Add, then Add custom connector, and paste the address.</li>
+            <li>Choose Add, then Add custom connector, and paste the connector URL.</li>
             <li>
               For sign-in, choose API key and paste the key. Send it as &quot;Authorization:
               Bearer&quot;.
@@ -106,10 +106,6 @@ function NewKey({ value, address }: { value: string; address: string }) {
               authorization with the value Bearer, a space and your key.
             </li>
           </ol>
-          <CopyField
-            label="Or run this for Claude Code"
-            value={`claude mcp add --transport http inventory ${address} --header "Authorization: Bearer ${value}"`}
-          />
           <p className="alert alert-warn">
             On a Claude Team or Enterprise plan, a connector&apos;s key is shared by the whole
             organization. Everyone there would act as you, so don&apos;t add your own key.
@@ -134,7 +130,7 @@ function NewKey({ value, address }: { value: string; address: string }) {
 
       {app === "Other" && (
         <div className="space-y-4">
-          <CopyField label="Address" value={address} />
+          <CopyField label="Connector URL" value={address} />
           <CopyField label="Header" value={`Authorization: Bearer ${value}`} />
           <p className="text-sm text-slate-600">
             Works with any AI app or bot that supports MCP over HTTP. If it can&apos;t send a
