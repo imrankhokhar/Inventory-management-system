@@ -9,6 +9,8 @@ import {
 } from "@/lib/queries";
 import { requestedOutcome } from "@/lib/inventory-meta";
 import { requirePermission, hasPermission } from "@/lib/permissions";
+import { EMPLOYEE_PRIVATE } from "@/lib/assigned-employee";
+import { employeesFor } from "@/lib/laptop-employees";
 import { InventoryForm } from "@/components/inventory/InventoryForm";
 import { PageHeader } from "@/components/layout/PageHeader";
 
@@ -22,12 +24,13 @@ export default async function EditInventoryPage({ params }: Props) {
   const session = await requirePermission("inventory.edit");
   const { id } = await params;
 
-  const [inventory, categoryRows, departmentRows, pendingRequests] =
+  const [inventory, categoryRows, departmentRows, pendingRequests, employees] =
     await Promise.all([
       getInventoryById(id),
       listCategories(),
       listDepartments(),
       pendingRequestsFor([id]),
+      employeesFor([id], session.user.permissions),
     ]);
 
   const categories: Option[] = categoryRows.map(({ id, name }) => ({ id, name }));
@@ -53,6 +56,11 @@ export default async function EditInventoryPage({ params }: Props) {
         <InventoryForm
           categories={categories}
           departments={departments}
+          canSeeEmployeePrivate={hasPermission(
+            session.user.permissions,
+            EMPLOYEE_PRIVATE
+          )}
+          employee={employees.get(id) ?? null}
           canManageCategories={hasPermission(
             session.user.permissions,
             "categories.manage"

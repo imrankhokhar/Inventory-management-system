@@ -1,5 +1,6 @@
 // Inventory search. Understands how people write equipment details, so
 // "8g ram", "8GB RAM" and "ram 8 gb" all find the same items.
+import type { PublicEmployee } from "@/lib/assigned-employee";
 import type { InventoryRow } from "@/lib/db-types";
 
 /** Words that name a kind of memory or storage, and what they may match. */
@@ -113,7 +114,12 @@ function termMatches(term: Term, words: string[], sku: string) {
 export function inventoryMatcher(query: string) {
   const groups = parseQuery(query);
 
-  return (item: InventoryRow, categoryName = "", departmentName = "") => {
+  return (
+    item: InventoryRow,
+    categoryName = "",
+    departmentName = "",
+    employee?: PublicEmployee
+  ) => {
     const words = toWords(
       [
         item.name,
@@ -126,6 +132,9 @@ export function inventoryMatcher(query: string) {
         departmentName,
         item.specs?.type,
         ...(item.specs?.details ?? []).map(({ label, value }) => `${value} ${label}`),
+        employee?.employeeId,
+        employee?.employeeName,
+        employee?.officialEmail,
       ]
         .filter(Boolean)
         .join("\n")

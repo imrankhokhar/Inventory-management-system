@@ -1,5 +1,6 @@
 import { listCategories, listDepartments } from "@/lib/queries";
 import { requirePermission, hasPermission } from "@/lib/permissions";
+import { EMPLOYEE_PRIVATE } from "@/lib/assigned-employee";
 import { InventoryForm } from "@/components/inventory/InventoryForm";
 import { PageHeader } from "@/components/layout/PageHeader";
 
@@ -38,6 +39,10 @@ export default async function NewInventoryPage({
           categories={categories}
           departments={departments}
           defaultDepartmentId={defaultDepartment?.id}
+          canSeeEmployeePrivate={hasPermission(
+            session.user.permissions,
+            EMPLOYEE_PRIVATE
+          )}
           canManageCategories={hasPermission(
             session.user.permissions,
             "categories.manage"

@@ -30,6 +30,7 @@ export const T = {
   skuSequence: "SkuSequence",
   appSettings: "AppSettings",
   apiKeys: "ApiKey",
+  laptopEmployees: "LaptopEmployee",
 } as const;
 
 export const nowIso = () => new Date().toISOString();

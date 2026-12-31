@@ -1,4 +1,6 @@
 // Server-only: finds inventory items, for the list page and for AI models.
+import { isLaptop } from "@/lib/assigned-employee";
+import { searchableEmployees } from "@/lib/laptop-employees";
 import { db, unwrap } from "@/lib/supabase";
 import type { InventoryRow } from "@/lib/db-types";
 import { inventoryMatcher } from "@/lib/inventory-search";
@@ -53,13 +55,15 @@ export async function searchInventory(
   departmentNames: Map<string, string>
 ) {
   const matches = inventoryMatcher(search);
+  const employees = await searchableEmployees();
   const found: InventoryRow[] = [];
   for (let start = 0; ; start += SEARCH_BATCH) {
     const rows = await loadInventory(filter, start, SEARCH_BATCH);
     for (const item of rows) {
       const category = categoryNames.get(item.categoryId ?? "");
       const department = departmentNames.get(item.departmentId ?? "");
-      if (matches(item, category, department)) found.push(item);
+      const employee = isLaptop(item.specs?.type, category ?? "") ? employees.get(item.id) : undefined;
+      if (matches(item, category, department, employee)) found.push(item);
     }
     if (rows.length < SEARCH_BATCH) return found;
   }

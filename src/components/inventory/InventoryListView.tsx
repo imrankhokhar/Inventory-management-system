@@ -13,6 +13,9 @@ import {
   pendingRequestsFor,
 } from "@/lib/queries";
 import { requirePermission, hasPermission } from "@/lib/permissions";
+import { EMPLOYEE_PRIVATE, isLaptop, maskNumber } from "@/lib/assigned-employee";
+import { employeesFor } from "@/lib/laptop-employees";
+import { AssignedEmployeeSummary } from "@/components/inventory/AssignedEmployeeSummary";
 import { DeleteInventoryButton } from "@/components/inventory/DeleteInventoryButton";
 import { KITCHEN_SLUG } from "@/lib/slug";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -64,6 +67,8 @@ export async function InventoryListView({
   const canEdit = hasPermission(session.user.permissions, "inventory.edit");
   const canDelete = hasPermission(session.user.permissions, "inventory.delete");
 
+  const canSeePrivate = hasPermission(session.user.permissions, EMPLOYEE_PRIVATE);
+
   const [categoryRows, departmentRows] = await Promise.all([
     listCategories(),
     listDepartments(),
@@ -110,13 +115,24 @@ export async function InventoryListView({
   if (found) pageRows = found.slice(from, from + INVENTORY_PAGE_SIZE);
   else if (total > 0) pageRows = await loadInventory(filter, from, INVENTORY_PAGE_SIZE);
 
-  const [userNames, pending] = await Promise.all([
+  const laptopIds = pageRows
+    .filter((item) => isLaptop(item.specs?.type, categoryNames.get(item.categoryId ?? "") ?? ""))
+    .map((item) => item.id);
+
+  const [userNames, pending, employees] = await Promise.all([
     namesByIds(
       T.users,
       pageRows.flatMap((item) => [item.createdById, item.updatedById])
     ),
     pendingRequestsFor(pageRows.map((item) => item.id)),
+    employeesFor(laptopIds, session.user.permissions),
   ]);
+
+  // Mask here, so the full numbers never reach the browser with the list.
+  for (const employee of employees.values()) {
+    if (employee.contactNumber) employee.contactNumber = maskNumber(employee.contactNumber);
+    if (employee.cnicNumber) employee.cnicNumber = maskNumber(employee.cnicNumber);
+  }
 
   const named = (map: Map<string, string>, id: string | null) =>
     id && map.has(id) ? { name: map.get(id)! } : null;
@@ -275,6 +291,13 @@ export async function InventoryListView({
                             ))}
                           </dl>
                         </details>
+                      )}
+                      {employees.has(item.id) && (
+                        <AssignedEmployeeSummary
+                          inventoryId={item.id}
+                          employee={employees.get(item.id)!}
+                          canSeePrivate={canSeePrivate}
+                        />
                       )}
                     </td>
                     <td className="px-5 py-3.5 text-slate-600">

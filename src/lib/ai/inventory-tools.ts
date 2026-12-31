@@ -8,6 +8,12 @@ import {
   updateInventory,
 } from "@/app/actions/inventory";
 import { addTool, byName, done, toForm, type ToolContext } from "@/lib/ai/toolkit";
+import {
+  EMPLOYEE_PRIVATE,
+  isLaptop,
+  sameEmployeeId,
+  type AssignedEmployee,
+} from "@/lib/assigned-employee";
 import type { InventoryRow } from "@/lib/db-types";
 import {
   EQUIPMENT_FIELDS,
@@ -21,6 +27,7 @@ import {
   INVENTORY_STATUSES,
   requestedOutcome,
 } from "@/lib/inventory-meta";
+import { employeesFor } from "@/lib/laptop-employees";
 import { hasPermission } from "@/lib/permissions";
 import {
   getChangeRequest,
@@ -99,6 +106,57 @@ function describeItem(item: InventoryRow, { categoryNames, departmentNames }: Na
   };
 }
 
+/** What the AI sees of an employee. Private fields only when asked for. */
+function describeEmployee(employee: AssignedEmployee | undefined, includePrivate: boolean) {
+  if (!employee) return null;
+  return {
+    employee_id: employee.employeeId,
+    employee_name: employee.employeeName,
+    official_email: employee.officialEmail || null,
+    ...(includePrivate && {
+      contact_number: employee.contactNumber || null,
+      cnic_number: employee.cnicNumber || null,
+      personal_email: employee.personalEmail || null,
+    }),
+  };
+}
+
+const publicEmployeeInput = {
+  employee_id: z.string().max(40).optional(),
+  employee_name: z.string().max(100).optional(),
+  official_email: z.string().max(254).optional(),
+};
+const privateEmployeeInput = {
+  contact_number: z.string().max(25).optional(),
+  cnic_number: z.string().max(20).optional().describe("13 digits"),
+  personal_email: z.string().max(254).optional(),
+};
+type EmployeeInput = z.infer<
+  z.ZodObject<typeof publicEmployeeInput & typeof privateEmployeeInput>
+>;
+
+/** The website form's employee fields. Null empties them, so nobody has the laptop. */
+function employeeForm(input: EmployeeInput | null, saved?: AssignedEmployee) {
+  // Another ID is another person, who must not get the old one's details.
+  const samePerson =
+    saved && (!input?.employee_id || sameEmployeeId(saved.employeeId, input.employee_id));
+  const base = input && samePerson ? saved : undefined;
+  return {
+    employeeId: input?.employee_id ?? base?.employeeId ?? "",
+    employeeName: input?.employee_name ?? base?.employeeName ?? "",
+    officialEmail: input?.official_email ?? base?.officialEmail ?? "",
+    contactNumber: input?.contact_number ?? base?.contactNumber ?? "",
+    cnicNumber: input?.cnic_number ?? base?.cnicNumber ?? "",
+    personalEmail: input?.personal_email ?? base?.personalEmail ?? "",
+  };
+}
+
+function requireLaptop(type: string, categoryName: string) {
+  if (!isLaptop(type, categoryName)) {
+    throw new Error("Only laptops can be assigned to an employee.");
+  }
+}
+
 async function findItems(args: z.infer<z.ZodObject<typeof filters>>) {
   const names = await loadNames();
   const items = await searchInventory(
@@ -152,6 +210,22 @@ function mergeDetails(existing: EquipmentDetail[], changes: EquipmentDetail[]) {
 
 export function addInventoryTools(context: ToolContext) {
   const { permissions } = context.user;
+  const canSeePrivate = hasPermission(permissions, EMPLOYEE_PRIVATE);
+  const employeeInput: z.ZodType<EmployeeInput> = z.strictObject(
+    canSeePrivate ? { ...publicEmployeeInput, ...privateEmployeeInput } : publicEmployeeInput
+  );
+  const employeeHelp = canSeePrivate
+    ? "Only for laptops: the employee who has it. All fields except official_email are needed."
+    : "Only for laptops: the employee who has it. employee_id and employee_name are needed.";
+
+  /** Employees of these items, leaving out anything that isn't a laptop. */
+  const employeesOf = (items: InventoryRow[], { categoryNames }: Names) =>
+    employeesFor(
+      items
+        .filter((item) => isLaptop(item.specs?.type, categoryNames.get(item.categoryId ?? "") ?? ""))
+        .map((item) => item.id),
+      permissions
+    );
 
   addTool(context, "list_options", {
     permission: ["inventory.view", "inventory.create", "inventory.edit", "categories.view", "categories.manage"],
@@ -179,7 +253,7 @@ export function addInventoryTools(context: ToolContext) {
     kind: "read",
     title: "Search inventory",
     description:
-      'Finds items. "matching_items" and "total_units" cover every match, even when only some are returned. An item is one record, and its quantity is how many units there are, so "how many laptops" means units. Generations are often not written down: search for "core i7 laptop", then work out the generation from each processor model (i7-6600U is 6th generation, i7-1355U is 13th) and add up those quantities.',
+      'Finds items. "matching_items" and "total_units" cover every match, even when only some are returned. An item is one record, and its quantity is how many units there are, so "how many laptops" means units. Generations are often not written down: search for "core i7 laptop", then work out the generation from each processor model (i7-6600U is 6th generation, i7-1355U is 13th) and add up those quantities. Laptops can also be found by the ID, name or official email of the employee who has them.',
     input: z.strictObject({
       ...filters,
       limit: z.number().int().min(1).max(100).default(50),
@@ -188,12 +262,18 @@ export function addInventoryTools(context: ToolContext) {
     run: async ({ limit, offset, ...args }) => {
       const { names, items } = await findItems(args);
       const page = items.slice(offset, offset + limit);
+      const employees = await employeesOf(page, names);
       return {
         matching_items: items.length,
         total_units: unitsIn(items),
         returned: page.length,
         more_available: offset + page.length < items.length,
-        items: page.map((item) => describeItem(item, names)),
+        items: page.map((item) => ({
+          ...describeItem(item, names),
+          ...(employees.has(item.id) && {
+            assigned_employee: describeEmployee(employees.get(item.id), false),
+          }),
+        })),
       };
     },
   });
@@ -233,7 +313,11 @@ export function addInventoryTools(context: ToolContext) {
     permission: ["inventory.view", "inventory.edit"],
     kind: "read",
     title: "Get one item",
-    description: "Returns one item with all its details and any change waiting for approval.",
+    description: `Returns one item with all its details, the employee who has it (laptops only) and any change waiting for approval.${
+      canSeePrivate
+        ? " The employee's contact number, CNIC number and personal email are private: only repeat them when the user asks for them."
+        : ""
+    }`,
     input: z.strictObject({ sku }),
     run: async (args) => {
       const item = await itemBySku(args.sku);
@@ -243,8 +327,10 @@ export function addInventoryTools(context: ToolContext) {
         namesByIds(T.users, [item.updatedById ?? item.createdById]),
       ]);
       const outcome = request && requestedOutcome(request, item);
+      const employee = (await employeesOf([item], names)).get(item.id);
       return {
         ...describeItem(item, names),
+        assigned_employee: describeEmployee(employee, canSeePrivate),
         has_photo: Boolean(item.imageUrl),
         changed_by: users.get(item.updatedById ?? item.createdById ?? "") ?? null,
         changed_at: item.updatedAt,
@@ -270,6 +356,7 @@ export function addInventoryTools(context: ToolContext) {
       note: z.string().optional(),
       equipment_type: equipmentType.optional(),
       details: details.optional(),
+      assigned_employee: employeeInput.optional().describe(employeeHelp),
     }),
     run: async (args) => {
       const { categories, departments } = await loadNames();
@@ -279,6 +366,7 @@ export function addInventoryTools(context: ToolContext) {
         type: args.equipment_type ?? guessEquipmentType(category?.name ?? ""),
         details: mergeDetails([], args.details ?? []),
       };
+      if (args.assigned_employee) requireLaptop(specs.type, category?.name ?? "");
       const result = await done(
         createInventory(
           {},
@@ -292,6 +380,7 @@ export function addInventoryTools(context: ToolContext) {
             departmentId: department.id,
             categoryId: category?.id,
             specs: JSON.stringify(specs),
+            ...(args.assigned_employee && employeeForm(args.assigned_employee)),
           })
         )
       );
@@ -320,6 +409,12 @@ export function addInventoryTools(context: ToolContext) {
       note: z.string().optional(),
       equipment_type: equipmentType.optional(),
       details: details.optional(),
+      assigned_employee: employeeInput
+        .nullable()
+        .optional()
+        .describe(
+          `${employeeHelp} For the same employee, send only what changes. A different employee_id replaces the whole person. null means nobody has the laptop any more.`
+        ),
     }),
     run: async (args) => {
       const [item, names] = await Promise.all([itemBySku(args.sku), loadNames()]);
@@ -329,6 +424,20 @@ export function addInventoryTools(context: ToolContext) {
         ? []
         : await pendingRequestsFor([item.id]);
       const current = request ? requestedOutcome(request, item) : item;
+
+      const category =
+        args.category === undefined
+          ? names.categories.find((c) => c.id === item.categoryId)
+          : args.category.trim()
+            ? byName(names.categories, args.category, "category")
+            : undefined;
+      const type = args.equipment_type ?? item.specs?.type ?? "";
+      let employee: ReturnType<typeof employeeForm> | undefined;
+      if (args.assigned_employee !== undefined) {
+        requireLaptop(type, category?.name ?? "");
+        const saved = (await employeesFor([item.id], permissions)).get(item.id);
+        employee = employeeForm(args.assigned_employee, saved);
+      }
 
       const result = await done(
         updateInventory(
@@ -344,23 +453,23 @@ export function addInventoryTools(context: ToolContext) {
             departmentId: args.department
               ? byName(names.departments, args.department, "department").id
               : item.departmentId,
-            categoryId:
-              args.category === undefined
-                ? item.categoryId
-                : args.category.trim()
-                  ? byName(names.categories, args.category, "category").id
-                  : null,
+            categoryId: args.category === undefined ? item.categoryId : category?.id,
             specs: JSON.stringify({
-              type: args.equipment_type ?? item.specs?.type ?? "",
+              type,
               details: mergeDetails(item.specs?.details ?? [], args.details ?? []),
             }),
+            ...employee,
           })
         )
       );
       const saved = await getInventoryById(item.id);
+      const holder = saved && (await employeesOf([saved], names)).get(saved.id);
       return {
         message: result.message ?? "Saved.",
-        item: saved && describeItem(saved, names),
+        item: saved && {
+          ...describeItem(saved, names),
+          ...(holder && { assigned_employee: describeEmployee(holder, false) }),
+        },
       };
     },
   });

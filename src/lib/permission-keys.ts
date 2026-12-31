@@ -8,6 +8,7 @@ export const PERMISSION_DEFINITIONS = [
   { key: "inventory.edit", name: "Edit Inventory", description: "Update inventory items" },
   { key: "inventory.delete", name: "Delete Inventory", description: "Remove inventory items" },
   { key: "inventory.approve", name: "Approve Inventory Changes", description: "Approve or reject status and condition changes" },
+  { key: "employees.private", name: "Employee Private Details", description: "View and edit the contact number, CNIC number and personal email of employees who have a laptop" },
   { key: "users.view", name: "View Users", description: "View user list" },
   { key: "users.create", name: "Create Users", description: "Add new users" },
   { key: "users.edit", name: "Edit Users", description: "Update users" },

@@ -15,10 +15,12 @@ import {
   updateInventory,
   type InventoryFormState,
 } from "@/app/actions/inventory";
+import { AssignedEmployeeFields } from "@/components/inventory/AssignedEmployeeFields";
 import {
   EquipmentDetails,
   type EquipmentValues,
 } from "@/components/inventory/EquipmentDetails";
+import { isLaptop, type AssignedEmployee } from "@/lib/assigned-employee";
 import { guessEquipmentType, type EquipmentSpecs } from "@/lib/equipment";
 import {
   INVENTORY_CONDITIONS,
@@ -35,6 +37,8 @@ type InventoryFormProps = {
   departments: Option[];
   canManageCategories: boolean;
   canApproveChanges?: boolean;
+  canSeeEmployeePrivate: boolean;
+  employee?: AssignedEmployee | null;
   defaultDepartmentId?: string;
   inventory?: {
     id: string;
@@ -64,6 +68,8 @@ export function InventoryForm({
   departments,
   canManageCategories,
   canApproveChanges = false,
+  canSeeEmployeePrivate,
+  employee: savedEmployee,
   defaultDepartmentId,
   inventory,
   pendingChange,
@@ -97,6 +103,10 @@ export function InventoryForm({
     ),
     extras: [],
   }));
+  const [employee, setEmployee] = useState<AssignedEmployee>(
+    savedEmployee ?? { employeeId: "", employeeName: "", officialEmail: "" }
+  );
+  const categoryName = categories.find((c) => c.id === selectedCategory)?.name ?? "";
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
@@ -403,6 +413,15 @@ export function InventoryForm({
       )}
 
       <EquipmentDetails state={equipment} onChange={setEquipment} />
+
+      {isLaptop(equipment.type, categoryName) && (
+        <AssignedEmployeeFields
+          values={employee}
+          onChange={setEmployee}
+          canSeePrivate={canSeeEmployeePrivate}
+          savedEmployeeId={savedEmployee?.employeeId}
+        />
+      )}
 
       <div>
         <label className="mb-1.5 block text-sm font-medium text-slate-700">

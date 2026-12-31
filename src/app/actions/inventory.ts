@@ -12,6 +12,8 @@ import {
   uniqueDepartmentSlug,
 } from "@/lib/queries";
 import { generateNextSku } from "@/lib/sku";
+import { EMPLOYEE_PRIVATE, type AssignedEmployee } from "@/lib/assigned-employee";
+import { employeesFor, prepareEmployee } from "@/lib/laptop-employees";
 import { requirePermission, hasPermission } from "@/lib/permissions";
 import {
   isInventoryCondition,
@@ -193,6 +195,13 @@ export async function createInventory(
   let imageUrl: string | null = null;
 
   try {
+    const employee = await prepareEmployee(formData, {
+      type: form.specs?.type,
+      permissions: session.user.permissions,
+      userId: session.user.id,
+    });
+    if (employee.error) return { error: employee.error };
+
     const resolvedCategoryId = await resolveCategoryId(form.categoryId, form.newCategoryName);
     const resolvedDepartmentId = await resolveDepartmentId(
       form.departmentId,
@@ -210,7 +219,7 @@ export async function createInventory(
       imageUrl = await saveInventoryImage(imageFile, sku);
     }
 
-    unwrap(
+    const created = unwrap<{ id: unknown }[]>(
       await db()
         .from(T.inventories)
         .insert({
@@ -231,7 +240,19 @@ export async function createInventory(
           }),
           created_at: nowIso(),
         })
+        .select("id")
     );
+
+    if (employee.save) {
+      const id = String(created[0].id);
+      try {
+        await employee.save(id);
+      } catch (error) {
+        // Don't keep half a record, or trying again would add the item twice.
+        await db().from(T.inventories).delete().eq("id", id);
+        throw error;
+      }
+    }
 
     revalidateInventoryViews();
     return {
@@ -268,6 +289,13 @@ export async function updateInventory(
   let existingImageUrl: string | null = null;
 
   try {
+    const employee = await prepareEmployee(formData, {
+      type: form.specs?.type,
+      permissions: session.user.permissions,
+      userId: session.user.id,
+    });
+    if (employee.error) return { error: employee.error };
+
     const resolvedCategoryId = await resolveCategoryId(form.categoryId, form.newCategoryName);
     const resolvedDepartmentId = await resolveDepartmentId(
       form.departmentId,
@@ -297,6 +325,8 @@ export async function updateInventory(
     const statusChanged = form.status !== existing.status;
     const conditionChanged = form.condition !== existing.condition;
     const needsApproval = !canApprove && (statusChanged || conditionChanged);
+
+    await employee.save?.(id);
 
     unwrap(
       await db()
@@ -395,6 +425,23 @@ export async function updateInventory(
       }
     }
     return { error: friendlyError(error, "Failed to update inventory item.") };
+  }
+}
+
+/** The full private details of one laptop's employee, for the "Show" button. */
+export async function showEmployeeDetails(
+  inventoryId: string
+): Promise<{ error?: string; employee?: AssignedEmployee }> {
+  const { user } = await requirePermission("inventory.view");
+  if (!hasPermission(user.permissions, EMPLOYEE_PRIVATE)) {
+    return { error: "You don't have permission to see this." };
+  }
+  try {
+    const employee = (await employeesFor([String(inventoryId)], user.permissions)).get(inventoryId);
+    return employee ? { employee } : { error: "This laptop is no longer assigned." };
+  } catch (error) {
+    console.error(error);
+    return { error: "Could not load the details. Please try again." };
   }
 }
 
