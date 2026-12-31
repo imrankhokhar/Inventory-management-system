@@ -107,7 +107,8 @@ export async function updateDepartment(
   }
 }
 
-export async function deleteDepartment(id: string) {
+/** Returns errors instead of throwing, because production hides thrown messages. */
+export async function deleteDepartment(id: string): Promise<{ error?: string }> {
   await requirePermission("categories.manage");
 
   const count = unwrapCount(
@@ -117,9 +118,10 @@ export async function deleteDepartment(id: string) {
       .eq("DepartmentId", id)
   );
   if (count > 0) {
-    throw new Error("Move or delete items in this department first.");
+    return { error: "Move or delete items in this department first." };
   }
 
   unwrap(await db().from(T.departments).delete().eq("id", id));
   revalidateInventoryPaths();
+  return {};
 }

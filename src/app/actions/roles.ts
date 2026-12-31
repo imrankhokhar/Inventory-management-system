@@ -165,10 +165,11 @@ export async function updateRole(
   }
 }
 
-export async function deleteRole(id: string) {
+/** Returns errors instead of throwing, because production hides thrown messages. */
+export async function deleteRole(id: string): Promise<{ error?: string }> {
   const session = await requirePermission("roles.manage");
   if (!(await canManageRole(session.user.permissions, id))) {
-    throw new Error("You can't delete a role that has more access than you.");
+    return { error: "You can't delete a role that has more access than you." };
   }
 
   const usersCount = unwrapCount(
@@ -178,10 +179,11 @@ export async function deleteRole(id: string) {
       .eq("RoleID", id)
   );
   if (usersCount > 0) {
-    throw new Error("Cannot delete a role that is assigned to users.");
+    return { error: "This role is assigned to users. Give them another role first." };
   }
 
   unwrap(await db().from(T.rolePermissions).delete().eq("RoleId", id));
   unwrap(await db().from(T.roles).delete().eq("id", id));
   revalidatePath("/roles");
+  return {};
 }

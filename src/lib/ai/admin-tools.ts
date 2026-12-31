@@ -92,7 +92,7 @@ function addNameTools(context: ToolContext) {
       input: z.strictObject({ name: text }),
       run: async (args) => {
         const row = byName(await list(), args.name, what);
-        await remove(row.id);
+        await done<{ error?: string } | void>(remove(row.id));
         return { deleted: row.name };
       },
     });
@@ -284,7 +284,7 @@ function addRoleTools(context: ToolContext) {
     input: z.strictObject({ name: text }),
     run: async (args) => {
       const role = byName(await listRoles(), args.name, "role");
-      await deleteRole(role.id);
+      await done(deleteRole(role.id));
       return { deleted: role.name };
     },
   });

@@ -27,7 +27,7 @@ type RolesManagerProps = {
   roles: RoleRow[];
   permissions: Permission[];
   canManage: boolean;
-  deleteRoleAction: (id: string) => Promise<void>;
+  deleteRoleAction: (id: string) => Promise<{ error?: string }>;
 };
 
 const CARD_TONES = ["tone-pink", "tone-blue", "tone-peach", "tone-violet", "tone-green"];
@@ -150,16 +150,11 @@ export function RolesManager({
                         confirmLabel: "Delete",
                       });
                       if (!confirmed) return;
-                      try {
-                        await deleteRoleAction(role.id);
-                        router.refresh();
-                      } catch (err) {
-                        setError(
-                          err instanceof Error
-                            ? err.message
-                            : "Failed to delete role."
-                        );
-                      }
+                      const result = await deleteRoleAction(role.id).catch(() => ({
+                        error: "Could not delete this role. Please try again.",
+                      }));
+                      if (result.error) setError(result.error);
+                      else router.refresh();
                     }}
                     className="icon-btn icon-btn-danger"
                     aria-label={`Delete ${role.name}`}

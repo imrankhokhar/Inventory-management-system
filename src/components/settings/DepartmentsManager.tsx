@@ -16,7 +16,7 @@ type DepartmentRow = {
 type DepartmentsManagerProps = {
   departments: DepartmentRow[];
   canManage: boolean;
-  deleteDepartmentAction: (id: string) => Promise<void>;
+  deleteDepartmentAction: (id: string) => Promise<{ error?: string }>;
 };
 
 export function DepartmentsManager({
@@ -145,16 +145,11 @@ export function DepartmentsManager({
                               confirmLabel: "Delete",
                             });
                             if (!confirmed) return;
-                            try {
-                              await deleteDepartmentAction(department.id);
-                              router.refresh();
-                            } catch (err) {
-                              setError(
-                                err instanceof Error
-                                  ? err.message
-                                  : "Failed to delete department."
-                              );
-                            }
+                            const result = await deleteDepartmentAction(department.id).catch(() => ({
+                              error: "Could not delete this department. Please try again.",
+                            }));
+                            if (result.error) setError(result.error);
+                            else router.refresh();
                           }}
                           className="icon-btn icon-btn-danger"
                           aria-label={`Delete ${department.name}`}
